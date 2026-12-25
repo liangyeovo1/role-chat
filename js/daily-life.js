@@ -100,7 +100,19 @@
             const select = document.getElementById('daily-life-routine');
             if (select) select.value = settings.dailyLifeRoutine || 'standard';
             updateView();
-            if (typeof showModal === 'function') showModal(modal); else modal.style.display = 'flex';
+            // Open this panel independently so another modal's stacking/animation
+            // state cannot leave only the dark backdrop visible on mobile browsers.
+            modal.style.display = 'flex';
+            modal.style.visibility = 'visible';
+            modal.style.opacity = '1';
+            modal.style.zIndex = '10030';
+            const content = modal.querySelector('.modal-content');
+            if (content) {
+                content.style.display = 'flex';
+                content.style.visibility = 'visible';
+                content.style.opacity = '1';
+                content.style.transform = 'translateY(0) scale(1)';
+            }
         });
         setToggle('daily-life-enabled-row', 'dailyLifeEnabled');
         setToggle('daily-life-visible-row', 'dailyLifeVisible');
@@ -114,8 +126,15 @@
             updateView();
         });
         const close = document.getElementById('daily-life-close');
-        if (close) close.addEventListener('click', () => { if (typeof hideModal === 'function') hideModal(modal); else modal.style.display = 'none'; });
-        if (modal) modal.addEventListener('click', e => { if (e.target === modal) { if (typeof hideModal === 'function') hideModal(modal); else modal.style.display = 'none'; } });
+        function closeDailyLifeModal() {
+            modal.style.display = 'none';
+            modal.style.visibility = 'hidden';
+            modal.style.opacity = '0';
+        }
+        if (close) close.addEventListener('click', closeDailyLifeModal);
+        if (modal) modal.addEventListener('click', e => {
+            if (e.target === modal) closeDailyLifeModal();
+        });
         const refresh = document.getElementById('daily-life-refresh');
         if (refresh) refresh.addEventListener('click', updateView);
         updateView();

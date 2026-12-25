@@ -381,6 +381,11 @@ window.openNewEnvelopeForm = function() {
     document.getElementById('env-compose-title').textContent = '写一封信';
     document.getElementById('envelope-input').value = '';
     document.getElementById('env-send-to-chat').checked = false;
+    const minInput = document.getElementById('env-reply-min');
+    const maxInput = document.getElementById('env-reply-max');
+    if (minInput) minInput.value = Math.max(1, Number(settings.envelopeReplyMinMinutes) || 600);
+    if (maxInput) maxInput.value = Math.max(1, Number(settings.envelopeReplyMaxHours) || 24);
+    window.updateEnvelopeReplyEstimate();
     document.getElementById('env-compose-form').style.display = 'block';
 };
 
@@ -394,6 +399,19 @@ window.cancelEnvelopeCompose = function() {
     }
 };
 
+window.updateEnvelopeReplyEstimate = function() {
+    const minInput = document.getElementById('env-reply-min');
+    const maxInput = document.getElementById('env-reply-max');
+    const info = document.getElementById('env-reply-time-info');
+    if (!minInput || !maxInput || !info) return;
+    const minMinutes = Math.max(1, parseInt(minInput.value, 10) || 1);
+    const maxHours = Math.max(1, parseInt(maxInput.value, 10) || 1);
+    const minText = minMinutes < 60 ? minMinutes + ' 分钟' : (minMinutes / 60).toFixed(1).replace(/\\.0$/, '') + ' 小时';
+    info.textContent = minMinutes > maxHours * 60
+        ? '最短等待时间不能超过最长等待时间'
+        : `预计将在 ${minText} 至 ${maxHours} 小时内收到回信（8-12 句话）`;
+};
+
 function handleSendEnvelope() {
     const text = document.getElementById('envelope-input').value.trim();
     if (!text) { showNotification('信件内容不能为空', 'warning'); return; }
@@ -403,9 +421,21 @@ function handleSendEnvelope() {
         addMessage({ id: Date.now(), sender: 'user', text: `【寄出的信】\n${text}`, timestamp: new Date(), status: 'sent', type: 'normal' });
     }
 
-    const minHours = 10, maxHours = 24;
-    const randomHours = Math.random() * (maxHours - minHours) + minHours;
-    const replyTime = Date.now() + randomHours * 60 * 60 * 1000;
+    const minInput = document.getElementById('env-reply-min');
+    const maxInput = document.getElementById('env-reply-max');
+    let minMinutes = Math.max(1, Math.min(10080, parseInt(minInput && minInput.value, 10) || 600));
+    let maxHours = Math.max(1, Math.min(168, parseInt(maxInput && maxInput.value, 10) || 24));
+    if (minMinutes > maxHours * 60) {
+        showNotification('最短等待时间不能超过最长等待时间', 'warning');
+        return;
+    }
+    settings.envelopeReplyMinMinutes = minMinutes;
+    settings.envelopeReplyMaxHours = maxHours;
+    if (typeof throttledSaveData === 'function') throttledSaveData();
+    const minMs = minMinutes * 60 * 1000;
+    const maxMs = maxHours * 60 * 60 * 1000;
+    const randomDelayMs = minMs + Math.random() * (maxMs - minMs);
+    const replyTime = Date.now() + randomDelayMs;
     const newId = 'env_' + Date.now() + '_' + Math.random().toString(36).substr(2,4);
     envelopeData.outbox.push({
         id: newId, content: text,
@@ -416,6 +446,8 @@ function handleSendEnvelope() {
 
     cancelEnvelopeCompose();
     switchEnvTab('outbox');
-    showNotification(`信件已寄出，预计 ${Math.floor(randomHours)} 小时后收到回信 ✉️`, 'success');
+    const delayMinutes = Math.round(randomDelayMs / 60000);
+    const delayText = delayMinutes < 60 ? `${delayMinutes} 分钟后` : delayMinutes < 1440 ? `${(delayMinutes / 60).toFixed(1)} 小时后` : `${(delayMinutes / 1440).toFixed(1)} 天后`;
+    showNotification(`信件已寄出，预计 ${delayText} 收到回信 ✉️`, 'success');
 }
 

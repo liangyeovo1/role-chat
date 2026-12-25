@@ -37,7 +37,7 @@ export default {
       if (payload.messages.length > 40) return json({ error: "上下文消息过多" }, 413, cors);
       const safeBody = {
         model: payload.model.slice(0, 160),
-        messages: payload.messages.map(m => ({ role: ["system","user","assistant"].includes(m.role) ? m.role : "user", content: String(m.content || "").slice(0, 30000) })),
+        messages: payload.messages.map(m => ({ role: ["system","user","assistant"].includes(m.role) ? m.role : "user", content: String(m.content || "").slice(0, 120000) })),
         temperature: Math.min(0.3, Math.max(0, Number(payload.temperature ?? 0.1))),
         max_tokens: Math.min(1600, Math.max(64, Number(payload.max_tokens || 700))),
         stream: false,

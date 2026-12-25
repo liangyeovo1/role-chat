@@ -10983,3 +10983,40 @@ body {
         padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     }
 }
+
+
+/* Keep the role daily-life panel visible above the settings panel on mobile. */
+#daily-life-modal {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+    opacity: 0;
+    z-index: 10030 !important;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+}
+#daily-life-modal[style*="display: flex"] {
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+#daily-life-modal .modal-content {
+    display: flex !important;
+    position: relative;
+    z-index: 10031 !important;
+    width: min(480px, 100%) !important;
+    max-width: 480px !important;
+    max-height: min(85vh, 720px) !important;
+    overflow-y: auto !important;
+    flex-direction: column;
+    background: var(--secondary-bg) !important;
+    color: var(--text-primary) !important;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    -webkit-overflow-scrolling: touch;
+}
+#daily-life-modal .modal-title,
+#daily-life-modal .setting-pill-label,
+#daily-life-modal label {
+    color: var(--text-primary);
+}

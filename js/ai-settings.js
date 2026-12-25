@@ -13,8 +13,8 @@
     el.dataset.state = type;
   };
   const normalizeEndpoint = (value) => {
-    let url = (value || '').trim().replace(/\\/+$/, '');
-    url = url.replace(/\\/v1\\/chat\\/completions$/i, '').replace(/\\/chat\\/completions$/i, '');
+    let url = (value || '').trim().replace(/\/+$/, '');
+    url = url.replace(/\/v1\/chat\/completions$/i, '').replace(/\/chat\/completions$/i, '');
     return url;
   };
   const getModelsEndpoint = (baseUrl) => normalizeEndpoint(baseUrl) + '/models';

@@ -740,7 +740,7 @@
             <label class="ai-config-label" for="ai-worker-url">Cloudflare Worker 后端代理地址</label>
             <input class="modal-input" id="ai-worker-url" type="url" placeholder="https://你的Worker名称.你的子域名.workers.dev" autocomplete="url">
             <label class="ai-config-label" for="ai-model-name">模型 ID</label>
-            <div class="ai-model-row"><select class="modal-input" id="ai-model-name" aria-label="选择模型"><option value="Deepseek 4.1 Flash">先获取模型列表</option></select><button type="button" class="modal-btn modal-btn-secondary" id="fetch-ai-models">获取模型列表</button></div>
+            <div class="ai-model-row"><input class="modal-input" id="ai-model-name" list="ai-model-options" aria-label="模型 ID" placeholder="先获取模型列表，或手动输入模型 ID"><datalist id="ai-model-options"></datalist><button type="button" class="modal-btn modal-btn-secondary" id="fetch-ai-models">获取模型列表</button></div>
             <small class="ai-model-hint">先测试 Worker，再获取模型列表。请选服务商实际返回的模型 ID；显示名称不一定等于接口调用 ID。</small>
             <div class="ai-mode-row"><div><strong>AI 智能选卡模式</strong><small>开启后真正调用模型理解语境，并且只能选择现有字卡</small></div><label class="ai-switch"><input id="ai-card-mode" type="checkbox"><span></span></label></div>
             <div class="ai-security-note"><i class="fas fa-shield-alt"></i><span>安全机制：浏览器只保存 Worker 地址和模型 ID。上游 API Key 必须保存在 Cloudflare Worker 的 Secret 中；未配置后端时不会启用随机兜底。</span></div>

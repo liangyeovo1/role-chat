@@ -156,6 +156,23 @@
       if (!cfg.model) throw new Error('请先在 AI 接入设置中选择模型。');
       if (mem.stats.lastMessageCount === null) mem.stats.lastMessageCount = (typeof messages !== 'undefined' ? messages.length : 0);
       const maxCount = Math.max(1, Math.min(10, parseInt(settings.maxReplyMessages, 10) || 3));
+      const defaultCountWeights = [60, 25, 10, 3, 1, 0.5, 0.3, 0.1, 0.05, 0.05];
+      const configuredWeights = Array.isArray(settings.replyCountProbabilities) ? settings.replyCountProbabilities : defaultCountWeights;
+      const countWeights = Array.from({ length: maxCount }, (_, i) => {
+        const value = Number(configuredWeights[i]);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      });
+      let weightTotal = countWeights.reduce((sum, value) => sum + value, 0);
+      if (!weightTotal) {
+        for (let i = 0; i < maxCount; i++) countWeights[i] = defaultCountWeights[i];
+        weightTotal = countWeights.reduce((sum, value) => sum + value, 0);
+      }
+      let roll = Math.random() * weightTotal;
+      let targetCount = maxCount;
+      for (let i = 0; i < countWeights.length; i++) {
+        roll -= countWeights[i];
+        if (roll < 0) { targetCount = i + 1; break; }
+      }
       const system = [
         '你是一个高理解力的字卡选择器。先理解最近对话主题、用户最新一句的真实意图和语气，再从本次提供的完整可用字卡库中挑选。',
         '字卡库是表达素材库，不是固定快捷回复栏。不要总盯着少数通用短句，例如“嗯”“我在”“让我想想”；要认真检索整个候选库，找最贴合当前语境的卡。',
@@ -163,7 +180,7 @@
         '必须检查 recent_assistant_replies：避免连续几轮重复相同字卡，也避免换了字面却重复同一种意思或对话功能。用户指出重复、追问原因或讨论设置时，不要继续用“嗯/我在/让我捋捋”一类无关万能回应。',
         '近期用过的字卡不是永久禁用。如果当前情境确实需要同一句安慰、确认或陪伴，可以再次选择；只有在重复明显合适时，才把该 ID 放入 repeat_ids，表示这是有意识且符合语境的重复。',
         '不要为了显得聪明而只挑长句或高信息量内容。短句、两三条连续回复都可以，只要自然、合适且彼此不重复；不必凑满数量。',
-        '可以选择 0 条代表暂时不回复；选择数量不得超过 ' + maxCount + ' 条。多条回复必须像同一轮自然连续发出的消息，不能堆叠同义句。',
+        '本轮按用户设置的条数概率抽取，目标回复条数为 ' + targetCount + ' 条（最大上限 ' + maxCount + ' 条）。除非确实找不到足够贴切的字卡，否则尽量选择目标条数；可以少于目标数，但绝不能超过目标数。多条回复必须像同一轮自然连续发出的消息，不能堆叠同义句。',
         '绝对禁止创作、改写、润色、拼接、续写或引用字卡库之外的任何回复文本。最终只能返回字卡 ID；每个 ID 必须来自本次 available_cards。',
         '只返回 JSON，格式：{"card_ids":["card_x"],"repeat_ids":[],"state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。repeat_ids 只能包含本次 card_ids 中确实需要重复使用的 ID。',
         '不要把玩笑、质疑或技术讨论误判成需要安慰；当前明确意图优先于泛化的人设套路。',
@@ -177,6 +194,7 @@
         daily_life: dailyStatus(),
         conversation: recentContext(mem.settings.shortRounds),
         recent_assistant_replies: recentAssistantReplies(8),
+        target_reply_count: targetCount,
         available_cards: cards
       };
       showTyping();
@@ -189,7 +207,7 @@
       const recentReplyTexts = new Set(recentAssistantReplies(8));
       const chosen = [];
       for (const id of result.card_ids) {
-        if (typeof id !== 'string' || !cardMap.has(id) || chosen.includes(id) || chosen.length >= maxCount) continue;
+        if (typeof id !== 'string' || !cardMap.has(id) || chosen.includes(id) || chosen.length >= targetCount) continue;
         const text = cardMap.get(id);
         // Exact recent repeats are blocked unless the selector explicitly marks them as contextually intentional.
         if (recentReplyTexts.has(text) && !deliberateRepeats.has(id)) continue;

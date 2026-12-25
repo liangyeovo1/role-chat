@@ -74,6 +74,14 @@
     // Pass the selected persona's existing fields through without inventing or rewriting its profile.
     try { return JSON.parse(JSON.stringify(found)); } catch (_) { return { name: found.name || name }; }
   }
+  function editablePersonaSettings() {
+    const role = String((typeof settings !== 'undefined' && settings.partnerName) || '').trim();
+    try {
+      const all = JSON.parse(localStorage.getItem('milk_ai_persona_settings_v1') || '{}');
+      const value = all && role && all[role] && typeof all[role] === 'object' ? all[role] : {};
+      return Object.fromEntries(['core','speaking','relationship','autonomy','extra'].map(key => [key, String(value[key] || '').trim()]).filter(([, value]) => value));
+    } catch (_) { return {}; }
+  }
   function recentUserMessages(limit) {
     const source = (typeof messages !== 'undefined' && Array.isArray(messages)) ? messages : [];
     return source.filter(m => m.sender === 'user' && String(m.text || '').trim())
@@ -189,7 +197,7 @@
       }
       const system = [
         '你不是客服，也不是顺从用户的应答器。你负责模拟一个有稳定人格、独立判断、情绪连续性和关系立场的真实角色，并且只能通过挑选现有字卡来表达。',
-        '先读 active_persona 和 fixed_rules。角色设定是行为依据：保持其性格、价值观、说话习惯、关系态度和边界；不得把角色变成一味讨好、附和、道歉或哄人的工具。没有提供的人设细节不得自行伪造。',
+        '先读 active_persona、editable_persona_settings 和 fixed_rules。角色设定是行为依据：保持其性格、价值观、说话习惯、关系态度和边界；不得把角色变成一味讨好、附和、道歉或哄人的工具。没有提供的人设细节不得自行伪造。',
         '每轮选卡前，先在内部判断：角色此刻的情绪是什么、他对用户这句话真实的看法是什么、他想推进/回避/反驳/调侃/追问/表达什么。允许角色不同意用户、吐槽、嘴硬、转移话题、主动表达自己的需求或观点；也允许沉默。不要把这份内部判断写成新台词或输出。',
         '用户说什么不等于角色应该重复什么。严禁把用户原句、近义复述或标签式复述当作回应，例如用户说“好冷漠”就回“很冷淡”。除非某张字卡在语境中确实是角色有意引用/反问，否则排除只是复述用户内容的卡。',
         '不要默认顺着用户的判断。用户抱怨、调侃或质疑时，结合角色人格判断他会认同、反驳、嘴硬、觉得好笑、感到不耐烦还是认真回应；不要每次都选道歉和安慰。',
@@ -207,6 +215,7 @@
       const payload = {
         partner: settings.partnerName || '角色',
         active_persona: activePersona(),
+        editable_persona_settings: editablePersonaSettings(),
         fixed_rules: mem.fixedRules,
         long_term_memory: mem.longTerm,
         current_state: mem.state,

@@ -10871,3 +10871,77 @@
             border-color: var(--accent-color) !important;
             outline: none;
         }
+
+
+/* Mobile browser viewport + chat layout compatibility */
+html, body {
+    height: 100%;
+    min-height: 0;
+}
+body {
+    position: fixed;
+    top: var(--app-viewport-top, 0px);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: var(--app-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+}
+.header {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 20;
+}
+.main-chat-area {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.chat-container {
+    flex: 1 1 0;
+    min-height: 0;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+}
+.input-area-wrapper {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    box-sizing: border-box;
+    z-index: 50;
+}
+@media (max-width: 1024px) {
+    html, body {
+        overscroll-behavior-y: none;
+    }
+    .header {
+        flex-shrink: 0;
+    }
+    .main-chat-area {
+        min-height: 0;
+    }
+    .chat-container {
+        min-height: 0;
+        -webkit-overflow-scrolling: touch;
+    }
+    .input-area-wrapper {
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
+    }
+    body.immersive-mode .header {
+        /* Keep the conversation header reachable on touch devices. */
+        transform: none;
+        opacity: 1;
+        pointer-events: auto;
+        position: relative;
+    }
+    body.immersive-mode .main-chat-area {
+        padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    }
+    #immersive-exit-btn {
+        display: none !important;
+    }
+}

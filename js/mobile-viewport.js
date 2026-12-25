@@ -6,6 +6,36 @@
     const root = document.documentElement;
     let raf = 0;
     let settleTimers = [];
+    let chatScrollTimers = [];
+
+    function scrollChatToLatest() {
+        if (!document.body || document.activeElement?.id !== 'message-input') return;
+        const container = document.getElementById('chat-container');
+        if (!container) return;
+
+        // Wait for the keyboard-driven viewport resize and layout to settle,
+        // then keep the newest message visible without scrolling the page.
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (document.activeElement?.id !== 'message-input') return;
+                const previousBehavior = container.style.scrollBehavior;
+                container.style.scrollBehavior = 'auto';
+                container.scrollTop = container.scrollHeight;
+                requestAnimationFrame(() => {
+                    container.scrollTop = container.scrollHeight;
+                    container.style.scrollBehavior = previousBehavior;
+                });
+            });
+        });
+    }
+
+    function scheduleChatBottom() {
+        chatScrollTimers.forEach(clearTimeout);
+        chatScrollTimers = [80, 220, 420, 650, 900].map(delay =>
+            setTimeout(scrollChatToLatest, delay)
+        );
+        scrollChatToLatest();
+    }
 
     function updateViewport() {
         if (raf) cancelAnimationFrame(raf);
@@ -37,15 +67,27 @@
     }
 
     updateViewport();
-    window.addEventListener('resize', scheduleViewportUpdate, { passive: true });
-    window.addEventListener('orientationchange', scheduleViewportUpdate, { passive: true });
+    window.addEventListener('resize', function () {
+        scheduleViewportUpdate();
+        scheduleChatBottom();
+    }, { passive: true });
+    window.addEventListener('orientationchange', function () {
+        scheduleViewportUpdate();
+        scheduleChatBottom();
+    }, { passive: true });
     if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', scheduleViewportUpdate, { passive: true });
+        window.visualViewport.addEventListener('resize', function () {
+            scheduleViewportUpdate();
+            scheduleChatBottom();
+        }, { passive: true });
         window.visualViewport.addEventListener('scroll', updateViewport, { passive: true });
     }
     document.addEventListener('focusin', function (event) {
         if (event.target && event.target.matches('textarea, input, [contenteditable="true"]')) {
             scheduleViewportUpdate();
+        }
+        if (event.target && event.target.id === 'message-input') {
+            scheduleChatBottom();
         }
     });
     document.addEventListener('focusout', scheduleViewportUpdate);

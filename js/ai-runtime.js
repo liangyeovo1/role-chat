@@ -53,7 +53,11 @@
     const hour = new Date().getHours();
     const routine = settings.dailyLifeRoutine || 'standard';
     const activity = hour < 7 ? '休息中' : hour < 10 ? '刚起床或准备开始一天' : hour < 12 ? '忙碌中' : hour < 14 ? '午间休息' : hour < 18 ? '忙碌中' : hour < 22 ? '自由时间' : '准备休息';
-    return '角色日常：' + activity + '；作息类型：' + routine + '；心情波动：' + (settings.dailyLifeMoodEnabled === false ? '关闭' : '开启') + '；日常分享：' + (settings.dailyLifeShareEnabled ? '允许' : '关闭');
+    const visible = id => { const el = $(id); return el ? el.textContent.trim() : ''; };
+    const liveActivity = visible('daily-life-current');
+    const liveMood = visible('daily-life-mood');
+    const liveEvent = visible('daily-life-event');
+    return '角色日常：' + (liveActivity || activity) + '；作息类型：' + routine + '；当前心情：' + (liveMood || (settings.dailyLifeMoodEnabled === false ? '未启用' : '待读取')) + '；今日事件：' + (liveEvent || '无') + '；日常分享：' + (settings.dailyLifeShareEnabled ? '允许' : '关闭');
   }
   async function callModel(messagesPayload, maxTokens) {
     const url = workerUrl();
@@ -105,7 +109,8 @@
     const raw = await callModel([{ role: 'system', content: system }, { role: 'user', content: prompt }], 900);
     const parsed = parseJson(raw);
     if (!Array.isArray(parsed.long_term)) throw new Error('记忆整理结果缺少 long_term 数组。');
-    mem.longTerm = parsed.long_term.filter(x => typeof x === 'string' && x.trim()).slice(0, mem.settings.maxLongTerm).map(x => x.trim().slice(0, 600));
+    const cleanedMemories = parsed.long_term.filter(x => typeof x === 'string' && x.trim()).slice(0, mem.settings.maxLongTerm).map(x => x.trim().slice(0, 600));
+    if (cleanedMemories.length) mem.longTerm = cleanedMemories;
     ['user_mood','role_mood','relationship','recent_events'].forEach((k, i) => {
       const key = ['userMood','roleMood','relationship','recentEvents'][i];
       if (typeof parsed[k] === 'string' && parsed[k].trim()) mem.state[key] = parsed[k].trim().slice(0, 500);
@@ -160,6 +165,15 @@
         if (typeof id === 'string' && cardMap.has(id) && !chosen.includes(id) && chosen.length < maxCount) chosen.push(id);
       }
       if (!chosen.length) {
+        const currentCount = (typeof messages !== 'undefined' ? messages.length : mem.stats.lastMessageCount);
+        const delta = Math.max(0, currentCount - (mem.stats.lastMessageCount === null ? currentCount : mem.stats.lastMessageCount));
+        mem.stats.pendingMessages += delta;
+        mem.stats.lastMessageCount = currentCount;
+        saveMemory(mem);
+        if (mem.settings.autoUpdate && mem.stats.pendingMessages >= mem.settings.compactEvery) {
+          try { await compactMemory(mem); notify('长期记忆已自动整理。', 'success'); }
+          catch (e) { console.warn('[AI memory] 自动整理失败：', e); }
+        }
         notify('AI 判断暂时没有合适的现有字卡，因此本轮没有发送。', 'info');
         completed = true;
         return;

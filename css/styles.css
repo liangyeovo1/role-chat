@@ -11020,3 +11020,56 @@ body {
 #daily-life-modal label {
     color: var(--text-primary);
 }
+
+
+/* Mobile refinement: reduce vertical bulk without changing the controls */
+@media (max-width: 768px) {
+    /* The collapsed bottom tray keeps the same icons and layout, just less vertical padding. */
+    .collapsed-extras-inner {
+        padding: 8px !important;
+    }
+    .collapsed-extras-inner > div {
+        gap: 8px !important;
+    }
+    .collapsed-extra-btn {
+        height: 42px !important;
+        border-radius: 10px !important;
+    }
+
+    /* Slightly lift the character avatar and tighten the header height. */
+    .header-inner {
+        padding-top: 1px !important;
+        padding-bottom: 1px !important;
+    }
+    #partner-avatar-container {
+        transform: translateY(-3px);
+    }
+    .header-motto {
+        padding-top: 1px !important;
+        padding-bottom: 2px !important;
+    }
+
+    /* The page body already follows VisualViewport height; do not apply the
+       keyboard inset a second time or the composer floats above the keyboard. */
+    .input-area-wrapper {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        border-radius: 0 !important;
+        background: var(--input-area-bg) !important;
+        background-color: var(--input-area-bg) !important;
+    }
+    body.with-background .input-area-wrapper,
+    body.with-background.keyboard-open .input-area-wrapper {
+        background: var(--input-area-bg) !important;
+        background-color: var(--input-area-bg) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .input-area-wrapper .input-area {
+        background: var(--input-area-bg) !important;
+        background-color: var(--input-area-bg) !important;
+    }
+}

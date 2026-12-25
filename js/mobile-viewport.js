@@ -11,13 +11,21 @@
             const vv = window.visualViewport;
             const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
             const top = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+            // Android Edge may keep the layout viewport full-height while the
+            // visual viewport is shortened by the keyboard. In that case the
+            // composer must be lifted by exactly the uncovered bottom inset.
+            const layoutHeight = Math.max(window.innerHeight, root.clientHeight || 0);
             const keyboardInset = vv
-                ? Math.max(0, window.innerHeight - (vv.height + top))
+                ? Math.max(0, layoutHeight - (vv.height + top))
                 : 0;
             root.style.setProperty('--app-viewport-height', Math.max(1, height) + 'px');
             root.style.setProperty('--app-viewport-top', Math.max(0, top) + 'px');
             root.style.setProperty('--app-keyboard-bottom-inset', keyboardInset + 'px');
-            document.body && document.body.classList.toggle('keyboard-open', keyboardInset > 80 || (!!vv && window.innerHeight - vv.height > 120));
+            const keyboardVisible = !!vv && (
+                keyboardInset > 80 ||
+                layoutHeight - vv.height > 120
+            );
+            document.body && document.body.classList.toggle('keyboard-open', keyboardVisible);
         });
     }
 

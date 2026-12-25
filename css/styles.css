@@ -11053,13 +11053,26 @@ body {
        keyboard inset a second time or the composer floats above the keyboard. */
     .input-area-wrapper {
         position: fixed !important;
-        bottom: 0 !important;
+        /* Align to the visual viewport bottom when Android Edge keeps the
+           layout viewport behind the on-screen keyboard. */
+        bottom: var(--app-keyboard-bottom-inset, 0px) !important;
         left: 0 !important;
         right: 0 !important;
         width: 100% !important;
         border-radius: 0 !important;
         background: var(--input-area-bg) !important;
         background-color: var(--input-area-bg) !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Keep the expanded shortcut tray open in state, but temporarily hide it
+       while the keyboard is visible. It returns when the keyboard closes. */
+    body.keyboard-open #collapsed-extras-panel {
+        display: none !important;
+    }
+    body.keyboard-open .input-area-wrapper,
+    body.keyboard-open .input-area-wrapper .input-area {
+        padding-bottom: 0 !important;
     }
     body.with-background .input-area-wrapper,
     body.with-background.keyboard-open .input-area-wrapper {

@@ -103,15 +103,26 @@
     status('已保存。API Key 不保存在浏览器中。','success');
     return true;
   }
-  document.addEventListener('DOMContentLoaded',()=>{
+  function initAiSettings() {
+    const connectionTab=$('ai-tab-connection'), personaTab=$('ai-tab-persona');
+    if (connectionTab && !connectionTab.dataset.bound) {
+      connectionTab.dataset.bound='1';
+      connectionTab.addEventListener('click',()=>switchTab('connection'));
+    }
+    if (personaTab && !personaTab.dataset.bound) {
+      personaTab.dataset.bound='1';
+      personaTab.addEventListener('click',()=>switchTab('persona'));
+      // Delegated fallback also covers mobile taps and DOM replacement.
+      personaTab.addEventListener('pointerup',e=>{e.preventDefault();switchTab('persona');});
+    }
     $('open-ai-connection')?.addEventListener('click',openPanel);
-    $('ai-tab-connection')?.addEventListener('click',()=>switchTab('connection'));
-    $('ai-tab-persona')?.addEventListener('click',()=>switchTab('persona'));
     $('save-ai-persona')?.addEventListener('click',savePersonaSettings);
     $('reset-ai-persona')?.addEventListener('click',resetPersonaSettings);
     $('close-ai-connection')?.addEventListener('click',()=>hideModal($('ai-connection-modal')));
     $('test-ai-connection')?.addEventListener('click',testConnection);
     $('fetch-ai-models')?.addEventListener('click',fetchModels);
     $('save-ai-connection')?.addEventListener('click',save);
-  });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',initAiSettings,{once:true});
+  else initAiSettings();
 })();

@@ -23,7 +23,8 @@ export default {
       return json({ ok: true, configured: !!(env.UPSTREAM_API_KEY && env.UPSTREAM_BASE_URL), modelConfigured: true }, 200, cors);
     }
     if (!cors["Access-Control-Allow-Origin"]) return json({ error: "Origin not allowed" }, 403, cors);
-    if (!env.UPSTREAM_API_KEY || !env.UPSTREAM_BASE_URL) return json({ error: "Worker 尚未配置 UPSTREAM_API_KEY 或 UPSTREAM_BASE_URL" }, 503, cors);
+    if (!env.UPSTREAM_API_KEY || !env.UPSTREAM_BASE_URL || !env.APP_ACCESS_TOKEN) return json({ error: "Worker 尚未配置必要的 Secret 或接口地址" }, 503, cors);
+    if (request.headers.get("Authorization") !== "Bearer " + env.APP_ACCESS_TOKEN) return json({ error: "Worker 访问口令不正确" }, 401, cors);
     const base = String(env.UPSTREAM_BASE_URL).replace(/\/+$/, "");
     if (url.pathname === "/models" && request.method === "GET") {
       const upstream = await fetch(base + "/models", { headers: { "Authorization": "Bearer " + env.UPSTREAM_API_KEY, "Accept": "application/json" } });

@@ -60,6 +60,12 @@
       content: String(m.text || '').slice(0, 1500)
     })).filter(m => m.content);
   }
+  function recentAssistantReplies(limit) {
+    const source = (typeof messages !== 'undefined' && Array.isArray(messages)) ? messages : [];
+    return source.filter(m => m.sender !== 'user' && String(m.text || '').trim())
+      .slice(-Math.max(1, limit || 8))
+      .map(m => String(m.text || '').trim().slice(0, 500));
+  }
   function dailyStatus() {
     if (typeof settings === 'undefined' || !settings.dailyLifeEnabled) return '角色日常状态未启用。';
     const hour = new Date().getHours();
@@ -71,14 +77,14 @@
     const liveEvent = visible('daily-life-event');
     return '角色日常：' + (liveActivity || activity) + '；作息类型：' + routine + '；当前心情：' + (liveMood || (settings.dailyLifeMoodEnabled === false ? '未启用' : '待读取')) + '；今日事件：' + (liveEvent || '无') + '；日常分享：' + (settings.dailyLifeShareEnabled ? '允许' : '关闭');
   }
-  async function callModel(messagesPayload, maxTokens) {
+  async function callModel(messagesPayload, maxTokens, temperature) {
     const url = workerUrl();
     if (!url) throw new Error('尚未填写 Cloudflare Worker 后端代理地址。');
     const cfg = config();
     const response = await fetch(url + '/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (cfg.accessToken || '') },
-      body: JSON.stringify({ model: cfg.model || '', messages: messagesPayload, temperature: 0.1, max_tokens: maxTokens || 700 })
+      body: JSON.stringify({ model: cfg.model || '', messages: messagesPayload, temperature: Number.isFinite(temperature) ? temperature : 0.1, max_tokens: maxTokens || 700 })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error((data.error && data.error.message) || data.detail || data.error || ('HTTP ' + response.status));
@@ -151,13 +157,18 @@
       if (mem.stats.lastMessageCount === null) mem.stats.lastMessageCount = (typeof messages !== 'undefined' ? messages.length : 0);
       const maxCount = Math.max(1, Math.min(10, parseInt(settings.maxReplyMessages, 10) || 3));
       const system = [
-        '你是一个严格的字卡选择器，不是自由聊天机器人。你的任务是理解上下文并从给定字卡中选择最合适的内容。',
-        '绝对禁止创作、改写、润色、拼接、续写或引用字卡库之外的任何回复文本。最终只能返回字卡 ID，不得返回回复句子。',
-        '可以选择 0 条，代表暂时不回复；也可以选择多条，但不得超过 ' + maxCount + ' 条。',
-        '只允许返回 JSON，格式：{"card_ids":["card_x"],"state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。',
-        'card_ids 必须逐字来自本次提供的候选字卡 ID，不得自行发明 ID。不要因为用户情绪低落就强行安慰；先理解其真实意图、语气和上下文。',
-        '优先遵守固定规则；固定规则、长期记忆、近期上下文有冲突时，用户明确提出的当前要求优先。'
-      ].join('\n');
+        '你是一个高理解力的字卡选择器。先理解最近对话主题、用户最新一句的真实意图和语气，再从本次提供的完整可用字卡库中挑选。',
+        '字卡库是表达素材库，不是固定快捷回复栏。不要总盯着少数通用短句，例如“嗯”“我在”“让我想想”；要认真检索整个候选库，找最贴合当前语境的卡。',
+        '先判断当前轮属于提问、回应、安慰、调侃、撒娇、抱怨、认真讨论、解释设置、确认或其他意图。优先回应用户最新一句，同时结合前文判断话题。',
+        '必须检查 recent_assistant_replies：避免连续几轮重复相同字卡，也避免换了字面却重复同一种意思或对话功能。用户指出重复、追问原因或讨论设置时，不要继续用“嗯/我在/让我捋捋”一类无关万能回应。',
+        '近期用过的字卡不是永久禁用。如果当前情境确实需要同一句安慰、确认或陪伴，可以再次选择；只有在重复明显合适时，才把该 ID 放入 repeat_ids，表示这是有意识且符合语境的重复。',
+        '不要为了显得聪明而只挑长句或高信息量内容。短句、两三条连续回复都可以，只要自然、合适且彼此不重复；不必凑满数量。',
+        '可以选择 0 条代表暂时不回复；选择数量不得超过 ' + maxCount + ' 条。多条回复必须像同一轮自然连续发出的消息，不能堆叠同义句。',
+        '绝对禁止创作、改写、润色、拼接、续写或引用字卡库之外的任何回复文本。最终只能返回字卡 ID；每个 ID 必须来自本次 available_cards。',
+        '只返回 JSON，格式：{"card_ids":["card_x"],"repeat_ids":[],"state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。repeat_ids 只能包含本次 card_ids 中确实需要重复使用的 ID。',
+        '不要把玩笑、质疑或技术讨论误判成需要安慰；当前明确意图优先于泛化的人设套路。',
+        '固定规则、长期记忆、近期上下文有冲突时，用户明确提出的当前要求优先。'
+      ].join('\\n');
       const payload = {
         partner: settings.partnerName || '角色',
         fixed_rules: mem.fixedRules,
@@ -165,17 +176,24 @@
         current_state: mem.state,
         daily_life: dailyStatus(),
         conversation: recentContext(mem.settings.shortRounds),
+        recent_assistant_replies: recentAssistantReplies(8),
         available_cards: cards
       };
       showTyping();
-      const raw = await callModel([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(payload) }], 600);
+      const raw = await callModel([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(payload) }], 900, 0.35);
       const result = parseJson(raw);
       if (!Array.isArray(result.card_ids)) throw new Error('模型没有返回 card_ids，已拦截本轮回复。');
       updateState(result.state);
       const cardMap = new Map(cards.map(c => [c.id, c.text]));
+      const deliberateRepeats = new Set(Array.isArray(result.repeat_ids) ? result.repeat_ids : []);
+      const recentReplyTexts = new Set(recentAssistantReplies(8));
       const chosen = [];
       for (const id of result.card_ids) {
-        if (typeof id === 'string' && cardMap.has(id) && !chosen.includes(id) && chosen.length < maxCount) chosen.push(id);
+        if (typeof id !== 'string' || !cardMap.has(id) || chosen.includes(id) || chosen.length >= maxCount) continue;
+        const text = cardMap.get(id);
+        // Exact recent repeats are blocked unless the selector explicitly marks them as contextually intentional.
+        if (recentReplyTexts.has(text) && !deliberateRepeats.has(id)) continue;
+        chosen.push(id);
       }
       if (!chosen.length) {
         const currentCount = (typeof messages !== 'undefined' ? messages.length : mem.stats.lastMessageCount);

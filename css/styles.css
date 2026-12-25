@@ -11086,3 +11086,47 @@ body {
         background-color: var(--input-area-bg) !important;
     }
 }
+
+
+/* AI settings: keep the tab controls tappable and the modal inside mobile viewport. */
+#ai-connection-modal .modal-content {
+    max-height: calc(100dvh - 24px);
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
+}
+#ai-connection-modal .ai-settings-tabs {
+    display: flex;
+    position: relative;
+    z-index: 10;
+    gap: 8px;
+    width: 100%;
+    flex: 0 0 auto;
+    margin: 0 0 14px;
+}
+#ai-connection-modal .ai-settings-tab {
+    position: relative;
+    z-index: 11;
+    flex: 1 1 50%;
+    min-height: 42px;
+    border: 1px solid var(--surface-border);
+    border-radius: 10px;
+    background: var(--primary-bg);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+#ai-connection-modal .ai-settings-tab.active {
+    background: var(--accent-color);
+    color: #fff;
+    border-color: var(--accent-color);
+}
+#ai-connection-modal .ai-settings-pane {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+}

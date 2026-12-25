@@ -23,6 +23,9 @@
     <link rel="stylesheet" href="css/styles.css">
 
     <style id="css-live-preview-style"></style>
+<style>
+.ai-settings-tabs{display:flex;gap:8px;margin:0 0 14px;padding:4px;background:var(--secondary-bg);border-radius:12px}.ai-settings-tab{flex:1;border:0;border-radius:9px;padding:10px 8px;background:transparent;color:var(--text-secondary);font-size:13px;font-weight:600;cursor:pointer}.ai-settings-tab.active{background:var(--primary-bg);color:var(--accent-color);box-shadow:0 1px 5px rgba(0,0,0,.08)}.ai-persona-current{padding:10px 12px;border-radius:10px;background:var(--secondary-bg);font-size:13px;font-weight:600;color:var(--text-primary)}.ai-persona-textarea{width:100%;min-height:68px;box-sizing:border-box;resize:vertical;font-size:13px;line-height:1.55}.ai-settings-pane{min-width:0}
+</style>
 
 <style>
 .ai-connection-content{max-width:480px}.ai-config-description{font-size:13px;line-height:1.65;color:var(--text-secondary);margin:-3px 0 15px}.ai-config-label{display:block;font-size:13px;font-weight:600;color:var(--text-primary);margin:12px 0 6px}.ai-connection-content .modal-input{width:100%;box-sizing:border-box}.ai-key-row{display:flex;gap:8px;align-items:center}.ai-key-row .modal-input{flex:1;min-width:0}.ai-key-row button{white-space:nowrap}.ai-mode-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;margin-top:7px;border-top:1px solid var(--border-color)}.ai-mode-row strong,.ai-mode-row small{display:block}.ai-mode-row strong{font-size:14px;color:var(--text-primary)}.ai-mode-row small{font-size:11px;color:var(--text-secondary);margin-top:4px}.ai-switch{position:relative;display:inline-block;width:46px;height:26px;flex:none}.ai-switch input{opacity:0;width:0;height:0}.ai-switch span{position:absolute;inset:0;border-radius:20px;background:#aaa;cursor:pointer;transition:.2s}.ai-switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.ai-switch input:checked+span{background:var(--accent-color)}.ai-switch input:checked+span:before{transform:translateX(20px)}.ai-security-note{display:flex;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(220,160,60,.10);color:var(--text-secondary);font-size:11px;line-height:1.6;margin:8px 0}.ai-security-note i{color:#c58b2b;margin-top:2px}.ai-connection-status{font-size:12px;line-height:1.5;padding:9px 11px;border-radius:9px;background:var(--secondary-bg);color:var(--text-secondary);overflow-wrap:anywhere}.ai-connection-status[data-state="success"]{color:#26834a;background:rgba(38,131,74,.10)}.ai-connection-status[data-state="error"]{color:#c34b4b;background:rgba(195,75,75,.10)}.ai-config-buttons{flex-wrap:wrap}
@@ -736,6 +739,11 @@
     <div class="modal" id="ai-connection-modal">
         <div class="modal-content ai-connection-content">
             <div class="modal-title"><i class="fas fa-brain"></i><span>AI 字卡选择器 · 接入设置</span></div>
+            <div class="ai-settings-tabs" role="tablist" aria-label="AI设置分类">
+                <button type="button" class="ai-settings-tab active" id="ai-tab-connection" role="tab" aria-selected="true">AI 接入设置</button>
+                <button type="button" class="ai-settings-tab" id="ai-tab-persona" role="tab" aria-selected="false">人物设置</button>
+            </div>
+            <section id="ai-connection-pane" class="ai-settings-pane">
             <div class="ai-config-description">这里配置的是安全后端代理地址，不是模型服务商的 API 地址。模型密钥只放在 Cloudflare Worker 的 Secret 中，网页不会保存或发送密钥。</div>
             <label class="ai-config-label" for="ai-worker-url">Cloudflare Worker 后端代理地址</label>
             <input class="modal-input" id="ai-worker-url" type="url" placeholder="https://你的Worker名称.你的子域名.workers.dev" autocomplete="url">\n            <label class="ai-config-label" for="ai-worker-token">Worker 访问口令</label>\n            <input class="modal-input" id="ai-worker-token" type="password" placeholder="与 Cloudflare Secret APP_ACCESS_TOKEN 一致" autocomplete="off">
@@ -744,7 +752,24 @@
             <small class="ai-model-hint">先测试 Worker，再获取模型列表。请选服务商实际返回的模型 ID；显示名称不一定等于接口调用 ID。</small>
             <div class="ai-mode-row"><div><strong>AI 智能选卡模式</strong><small>开启后真正调用模型理解语境，并且只能选择现有字卡</small></div><label class="ai-switch"><input id="ai-card-mode" type="checkbox"><span></span></label></div>
             <div class="ai-security-note"><i class="fas fa-shield-alt"></i><span>安全机制：浏览器只保存 Worker 地址和模型 ID。上游 API Key 必须保存在 Cloudflare Worker 的 Secret 中；未配置后端时不会启用随机兜底。</span></div>
-            <div id="ai-connection-status" class="ai-connection-status" role="status">尚未配置 API。</div>
+            <div id="ai-connection-status" class="ai-connection-status" role="status">尚未配置 API。</div></section>
+            <section id="ai-persona-pane" class="ai-settings-pane" style="display:none;">
+                <div class="ai-config-description">这些内容只影响当前选择的角色，并会随 AI 请求发送。切换角色后可分别保存不同的人物设定。</div>
+                <div class="ai-persona-current" id="ai-persona-current">当前角色：读取中…</div>
+                <label class="ai-config-label" for="ai-persona-core">性格与核心特质</label>
+                <textarea class="modal-textarea ai-persona-textarea" id="ai-persona-core" placeholder="例如：骄傲、聪明、好胜，嘴硬但并非冷漠；有自己的判断，不会一味顺从。"></textarea>
+                <label class="ai-config-label" for="ai-persona-speaking">说话习惯与表达风格</label>
+                <textarea class="modal-textarea ai-persona-textarea" id="ai-persona-speaking" placeholder="例如：表达简洁，偶尔讽刺或挖苦；避免过度抒情和连续使用亲昵称呼。"></textarea>
+                <label class="ai-config-label" for="ai-persona-relationship">关系态度与相处方式</label>
+                <textarea class="modal-textarea ai-persona-textarea" id="ai-persona-relationship" placeholder="描述角色如何看待你、如何表达在意，以及关系中的边界。"></textarea>
+                <label class="ai-config-label" for="ai-persona-autonomy">自主性与情绪表现</label>
+                <textarea class="modal-textarea ai-persona-textarea" id="ai-persona-autonomy" placeholder="例如：允许反驳、吃醋、拒绝、主动发起话题；情绪应有连续性，不要每轮重置。"></textarea>
+                <label class="ai-config-label" for="ai-persona-extra">其他补充设定</label>
+                <textarea class="modal-textarea ai-persona-textarea" id="ai-persona-extra" placeholder="填写其他希望 AI 长期遵守的人物细节。"></textarea>
+                <div class="ai-security-note"><i class="fas fa-lock"></i><span>底层规则仍然生效：AI 只能从现有字卡中选择，不能自行创作、改写或拼接台词。这里的编辑不会覆盖原始角色资料。</span></div>
+                <div id="ai-persona-status" class="ai-connection-status" role="status">人物设置尚未保存。</div>
+                <div class="modal-buttons"><button type="button" class="modal-btn modal-btn-secondary" id="reset-ai-persona">恢复本角色默认</button><button type="button" class="modal-btn modal-btn-primary" id="save-ai-persona">保存人物设置</button></div>
+            </section>
             <div class="modal-buttons ai-config-buttons">
                 <button class="modal-btn modal-btn-secondary" id="close-ai-connection">关闭</button>
                 <button class="modal-btn modal-btn-secondary" id="test-ai-connection">测试连接</button>

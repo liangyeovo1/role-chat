@@ -653,6 +653,10 @@
                     <i class="fas fa-comments"></i>
                     <span>聊天设置</span>
                 </div>
+                <div class="settings-card" id="daily-life-settings">
+                    <i class="fas fa-calendar-day"></i>
+                    <span>角色日常</span>
+                </div>
                 <div class="settings-card" id="open-ai-connection">
                     <i class="fas fa-brain"></i>
                     <span>AI 接入设置</span>
@@ -674,6 +678,60 @@
         </div>
     </div>
 
+
+
+    <div class="modal" id="daily-life-modal" style="z-index:10020;">
+        <div class="modal-content" style="max-width:480px;max-height:85vh;overflow-y:auto;">
+            <div class="modal-title"><i class="fas fa-calendar-day"></i><span>角色日常</span></div>
+            <div style="font-size:12px;line-height:1.65;color:var(--text-secondary);margin:-4px 0 14px;">让角色拥有自己的作息、心情和日常小事。状态会随时间自然变化，不需要你每次手动切换。</div>
+            <div id="daily-life-preview" style="padding:15px;border:1px solid var(--border-color);border-radius:14px;background:var(--secondary-bg);margin-bottom:14px;">
+                <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;">此刻的状态</div>
+                <div id="daily-life-current" style="font-size:18px;font-weight:600;color:var(--text-primary);">正在读取…</div>
+                <div id="daily-life-mood" style="font-size:12px;color:var(--text-secondary);margin-top:5px;"></div>
+                <div id="daily-life-event" style="font-size:12px;line-height:1.6;color:var(--text-secondary);margin-top:10px;padding-top:10px;border-top:1px solid var(--border-color);"></div>
+            </div>
+            <div class="setting-pill-row" id="daily-life-enabled-row">
+                <span class="setting-pill-icon"><i class="fas fa-toggle-on"></i></span>
+                <span class="setting-pill-label">启用角色日常</span>
+                <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+            </div>
+            <div class="setting-pill-row" id="daily-life-visible-row">
+                <span class="setting-pill-icon"><i class="fas fa-eye"></i></span>
+                <span class="setting-pill-label">在聊天页显示当前状态</span>
+                <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+            </div>
+            <div class="setting-pill-row" id="daily-life-mood-row">
+                <span class="setting-pill-icon"><i class="fas fa-heart"></i></span>
+                <span class="setting-pill-label">允许心情自然波动</span>
+                <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+            </div>
+            <div class="setting-pill-row" id="daily-life-events-row">
+                <span class="setting-pill-icon"><i class="fas fa-calendar-check"></i></span>
+                <span class="setting-pill-label">生成每日生活小事</span>
+                <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+            </div>
+            <div class="setting-pill-row" id="daily-life-share-row">
+                <span class="setting-pill-icon"><i class="fas fa-comment-dots"></i></span>
+                <span class="setting-pill-label">允许角色主动分享日常</span>
+                <div class="setting-pill-switch"><div class="setting-pill-knob"></div></div>
+            </div>
+            <div style="margin-top:15px;">
+                <label for="daily-life-routine" style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:7px;">角色作息类型</label>
+                <select id="daily-life-routine" class="modal-input" style="width:100%;box-sizing:border-box;">
+                    <option value="standard">普通作息</option>
+                    <option value="student">学生作息</option>
+                    <option value="worker">工作作息</option>
+                    <option value="nightowl">夜猫子作息</option>
+                    <option value="自由作息">自由作息</option>
+                </select>
+            </div>
+            <div style="font-size:11px;line-height:1.6;color:var(--text-secondary);margin-top:12px;">说明：当前版本先建立并保存角色的日常状态。主动分享和状态对字卡的影响会在后续AI选卡接通后启用；不会因此自动发送消息。</div>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-secondary" id="daily-life-close">关闭</button>
+                <button class="modal-btn modal-btn-primary" id="daily-life-refresh">刷新状态</button>
+            </div>
+        </div>
+    </div>
 
     <div class="modal" id="ai-connection-modal">
         <div class="modal-content ai-connection-content">
@@ -2286,5 +2344,6 @@
     <script src="js/listeners.js"></script>
     <script src="js/app.js"></script>
     <script src="js/ai-settings.js"></script>
+    <script src="js/daily-life.js"></script>
 </body>
 </html>

@@ -158,6 +158,8 @@ function loadMoreHistory() {
                 replyDelayMin: 3000,
                 replyDelayMax: 7000,
                 maxReplyMessages: 3,
+                envelopeReplyMinMinutes: 600,
+                envelopeReplyMaxHours: 24,
                 inChatAvatarEnabled: true,
                 inChatAvatarSize: 36,
                 inChatAvatarPosition: 'center',

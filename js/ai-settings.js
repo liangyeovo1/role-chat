@@ -16,7 +16,7 @@
   }
   function openPanel() {
     const c=read();
-    $('ai-worker-url').value=c.workerUrl||'';
+    $('ai-worker-url').value=c.workerUrl||'';\n    $('ai-worker-token').value=c.accessToken||'';
     renderModels(c.models||[],c.model||'');
     $('ai-card-mode').checked=!!c.enabled;
     status(c.workerUrl?'已载入后端配置。先测试连接，再开启智能选卡。':'请先部署 Cloudflare Worker，并填写 workers.dev 地址。');
@@ -39,7 +39,7 @@
     if(!url){status('请先填写 Worker 地址。','error');return;}
     const btn=$('fetch-ai-models');btn.disabled=true;btn.textContent='获取中…';
     try{
-      const r=await fetch(url+'/models',{headers:{'Accept':'application/json'}});
+      const token=$('ai-worker-token').value.trim()||read().accessToken||'';\n      const r=await fetch(url+'/models',{headers:{'Accept':'application/json','Authorization':'Bearer '+token}});
       const d=await r.json();
       if(!r.ok)throw new Error((d.error&&d.error.message)||d.error||('HTTP '+r.status));
       const models=Array.isArray(d.data)?d.data.map(x=>typeof x==='string'?x:x&&(x.id||x.name)).filter(Boolean):[];
@@ -51,10 +51,10 @@
     finally{btn.disabled=false;btn.textContent='获取模型列表';}
   }
   function save() {
-    const old=read(), worker=cleanUrl($('ai-worker-url').value), model=$('ai-model-name').value.trim();
+    const old=read(), worker=cleanUrl($('ai-worker-url').value), token=$('ai-worker-token').value.trim()||old.accessToken||'', model=$('ai-model-name').value.trim();
     if(!worker||!/^https:\/\//i.test(worker)){status('请填写有效的 HTTPS Worker 地址。','error');return false;}
-    if(!model){status('请先选择模型 ID。','error');return false;}
-    const cfg={workerUrl:worker,model,models:old.models||[],enabled:$('ai-card-mode').checked};
+    if(!token){status('请填写 Worker 访问口令。','error');return false;}\n    if(!model){status('请先选择模型 ID。','error');return false;}
+    const cfg={workerUrl:worker,accessToken:token,model,models:old.models||[],enabled:$('ai-card-mode').checked};
     localStorage.setItem(STORE_KEY,JSON.stringify(cfg));
     // Remove any legacy browser-stored provider key from the previous prototype.
     if(old.apiKey){delete old.apiKey;localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}

@@ -20,7 +20,9 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, configured: !!(env.UPSTREAM_API_KEY && env.UPSTREAM_BASE_URL), modelConfigured: true }, 200, cors);
+      const configured = !!(env.UPSTREAM_API_KEY && env.UPSTREAM_BASE_URL && env.APP_ACCESS_TOKEN);
+      if (configured && request.headers.get("Authorization") !== "Bearer " + env.APP_ACCESS_TOKEN) return json({ ok: false, configured: true, error: "Worker 访问口令不正确" }, 401, cors);
+      return json({ ok: true, configured, modelConfigured: true }, 200, cors);
     }
     if (!cors["Access-Control-Allow-Origin"]) return json({ error: "Origin not allowed" }, 403, cors);
     if (!env.UPSTREAM_API_KEY || !env.UPSTREAM_BASE_URL || !env.APP_ACCESS_TOKEN) return json({ error: "Worker 尚未配置必要的 Secret 或接口地址" }, 503, cors);

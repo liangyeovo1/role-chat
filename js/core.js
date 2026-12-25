@@ -1592,6 +1592,12 @@ if (!isBatchMode && type === 'normal') {
         })();
 
         window.simulateReply = function() {
+            // AI 模式接管真实回复流程；AI失败时不回退随机抽卡。
+            if (window.aiCardRuntime && window.aiCardRuntime.isEnabled()) {
+                window.aiCardRuntime.reply();
+                return;
+            }
+
             // 防止自动回复计时器与手动触发同时启动，造成多轮叠加
             if (window._simulateReplyInProgress) return;
             function showTypingIndicator() {

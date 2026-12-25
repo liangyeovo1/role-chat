@@ -20,8 +20,46 @@
     $('ai-worker-token').value=c.accessToken||'';
     renderModels(c.models||[],c.model||'');
     $('ai-card-mode').checked=!!c.enabled;
+    renderPersonaSettings();
     status(c.workerUrl?'已载入后端配置。先测试连接，再开启智能选卡。':'请先部署 Cloudflare Worker，并填写 workers.dev 地址。');
     showModal($('ai-connection-modal'));
+  }
+  const PERSONA_KEY = 'milk_ai_persona_settings_v1';
+  const personaFields = ['core','speaking','relationship','autonomy','extra'];
+  function currentRoleName() {
+    return String((typeof settings !== 'undefined' && settings.partnerName) || window.settings?.partnerName || '当前角色').trim();
+  }
+  function readPersonaMap() {
+    try { const value=JSON.parse(localStorage.getItem(PERSONA_KEY)||'{}'); return value&&typeof value==='object'?value:{}; } catch (_) { return {}; }
+  }
+  function renderPersonaSettings() {
+    const role=currentRoleName(), saved=readPersonaMap()[role]||{};
+    const label=$('ai-persona-current'); if(label)label.textContent='当前角色：'+role;
+    personaFields.forEach(key=>{const el=$('ai-persona-'+key);if(el)el.value=typeof saved[key]==='string'?saved[key]:'';});
+    const state=$('ai-persona-status'); if(state){state.textContent=Object.values(saved).some(v=>String(v||'').trim())?'已载入该角色的人物设置。':'该角色尚无自定义补充，将使用原始人设与默认行为规则。';state.dataset.state='info';}
+  }
+  function savePersonaSettings() {
+    const role=currentRoleName(), map=readPersonaMap(), value={};
+    personaFields.forEach(key=>{const el=$('ai-persona-'+key);value[key]=el?el.value.trim():'';});
+    map[role]=value;
+    localStorage.setItem(PERSONA_KEY,JSON.stringify(map));
+    const state=$('ai-persona-status');if(state){state.textContent='「'+role+'」的人物设置已保存，并会影响后续 AI 选卡。';state.dataset.state='success';}
+  }
+  function resetPersonaSettings() {
+    const role=currentRoleName(),map=readPersonaMap();
+    if(!confirm('确定清除「'+role+'」的自定义人物设置，并恢复默认吗？'))return;
+    delete map[role];localStorage.setItem(PERSONA_KEY,JSON.stringify(map));renderPersonaSettings();
+    const state=$('ai-persona-status');if(state)state.textContent='已恢复该角色默认设置。';
+  }
+  function switchTab(tab) {
+    const persona=tab==='persona';
+    $('ai-connection-pane').style.display=persona?'none':'block';
+    $('ai-persona-pane').style.display=persona?'block':'none';
+    $('ai-tab-connection').classList.toggle('active',!persona);
+    $('ai-tab-persona').classList.toggle('active',persona);
+    $('ai-tab-connection').setAttribute('aria-selected',String(!persona));
+    $('ai-tab-persona').setAttribute('aria-selected',String(persona));
+    if(persona)renderPersonaSettings();
   }
   async function testConnection() {
     const url=cleanUrl($('ai-worker-url').value);
@@ -67,6 +105,10 @@
   }
   document.addEventListener('DOMContentLoaded',()=>{
     $('open-ai-connection')?.addEventListener('click',openPanel);
+    $('ai-tab-connection')?.addEventListener('click',()=>switchTab('connection'));
+    $('ai-tab-persona')?.addEventListener('click',()=>switchTab('persona'));
+    $('save-ai-persona')?.addEventListener('click',savePersonaSettings);
+    $('reset-ai-persona')?.addEventListener('click',resetPersonaSettings);
     $('close-ai-connection')?.addEventListener('click',()=>hideModal($('ai-connection-modal')));
     $('test-ai-connection')?.addEventListener('click',testConnection);
     $('fetch-ai-models')?.addEventListener('click',fetchModels);

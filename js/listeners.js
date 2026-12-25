@@ -1031,13 +1031,52 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
 
             const replyMessageCountSlider = document.getElementById('reply-message-count-slider');
             const replyMessageCountValue = document.getElementById('reply-message-count-value');
+            const replyCountProbabilityList = document.getElementById('reply-count-probability-list');
+            const replyCountProbabilityTotal = document.getElementById('reply-count-probability-total');
             if (replyMessageCountSlider && replyMessageCountValue) {
                 settings.maxReplyMessages = Math.max(1, Math.min(10, parseInt(settings.maxReplyMessages, 10) || 3));
+                const defaultReplyCountProbabilities = [60, 25, 10, 3, 1, 0.5, 0.3, 0.1, 0.05, 0.05];
+                if (!Array.isArray(settings.replyCountProbabilities)) settings.replyCountProbabilities = defaultReplyCountProbabilities.slice();
+                settings.replyCountProbabilities = Array.from({ length: 10 }, (_, i) => {
+                    const value = Number(settings.replyCountProbabilities[i]);
+                    return Number.isFinite(value) && value >= 0 ? Math.min(100, value) : defaultReplyCountProbabilities[i];
+                });
+                function renderReplyCountProbabilities() {
+                    if (!replyCountProbabilityList) return;
+                    replyCountProbabilityList.innerHTML = '';
+                    const max = settings.maxReplyMessages;
+                    for (let count = 1; count <= max; count++) {
+                        const label = document.createElement('label');
+                        label.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--border-color);border-radius:8px;font-size:12px;';
+                        const name = document.createElement('span');
+                        name.textContent = count + ' 条';
+                        const input = document.createElement('input');
+                        input.type = 'number'; input.min = '0'; input.max = '100'; input.step = '1';
+                        input.value = String(settings.replyCountProbabilities[count - 1]);
+                        input.dataset.replyCountProbability = String(count);
+                        input.style.cssText = 'width:66px;padding:5px;border:1px solid var(--border-color);border-radius:6px;background:var(--primary-bg);color:var(--text-primary);text-align:right;font:inherit;';
+                        input.addEventListener('input', () => {
+                            settings.replyCountProbabilities[count - 1] = Math.max(0, Math.min(100, Number(input.value) || 0));
+                            updateReplyCountProbabilityTotal();
+                        });
+                        input.addEventListener('change', throttledSaveData);
+                        label.append(name, input);
+                        replyCountProbabilityList.appendChild(label);
+                    }
+                    updateReplyCountProbabilityTotal();
+                }
+                function updateReplyCountProbabilityTotal() {
+                    if (!replyCountProbabilityTotal) return;
+                    const total = settings.replyCountProbabilities.slice(0, settings.maxReplyMessages).reduce((sum, value) => sum + (Number(value) || 0), 0);
+                    replyCountProbabilityTotal.textContent = '当前上限内权重合计：' + (Math.round(total * 10) / 10) + '%；系统会按比例换算为实际概率。';
+                }
                 replyMessageCountSlider.value = settings.maxReplyMessages;
                 replyMessageCountValue.textContent = settings.maxReplyMessages + '条';
+                renderReplyCountProbabilities();
                 replyMessageCountSlider.addEventListener('input', (e) => {
                     settings.maxReplyMessages = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
                     replyMessageCountValue.textContent = settings.maxReplyMessages + '条';
+                    renderReplyCountProbabilities();
                 });
                 replyMessageCountSlider.addEventListener('change', throttledSaveData);
             }

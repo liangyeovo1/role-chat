@@ -11,8 +11,17 @@
     stats: { pendingMessages: 0, lastMessageCount: null, lastCompactionAt: '', compactedMessages: 0 }
   });
   function readMemory() {
-    try { return Object.assign(defaults(), JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}')); }
-    catch (_) { return defaults(); }
+    const base = defaults();
+    try {
+      const saved = JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}');
+      return {
+        ...base, ...saved,
+        state: { ...base.state, ...(saved.state || {}) },
+        settings: { ...base.settings, ...(saved.settings || {}) },
+        stats: { ...base.stats, ...(saved.stats || {}) },
+        longTerm: Array.isArray(saved.longTerm) ? saved.longTerm : []
+      };
+    } catch (_) { return base; }
   }
   function saveMemory(mem) {
     localStorage.setItem(MEMORY_KEY, JSON.stringify(mem));

@@ -6,13 +6,13 @@
   const status = (message, type) => { const el=$('ai-connection-status'); if(el){el.textContent=message;el.dataset.state=type||'info';} };
   const cleanUrl = value => String(value||'').trim().replace(/\/+$/,'');
   function renderModels(models, selected) {
-    const select=$('ai-model-name'); if(!select)return;
-    select.innerHTML='';
+    const input=$('ai-model-name'), listEl=$('ai-model-options'); if(!input||!listEl)return;
+    listEl.innerHTML='';
     const list=Array.from(new Set((models||[]).filter(Boolean)));
     if(selected&&!list.includes(selected))list.unshift(selected);
-    if(!list.length)list.push('Deepseek 4.1 Flash');
-    list.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;select.appendChild(o);});
-    if(selected)select.value=selected;
+    list.forEach(m=>{const o=document.createElement('option');o.value=m;listEl.appendChild(o);});
+    if(selected)input.value=selected;
+    else if(!input.value&&list.length)input.value=list[0];
   }
   function openPanel() {
     const c=read();

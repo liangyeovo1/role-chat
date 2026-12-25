@@ -1592,6 +1592,8 @@ if (!isBatchMode && type === 'normal') {
         })();
 
         window.simulateReply = function() {
+            // 防止自动回复计时器与手动触发同时启动，造成多轮叠加
+            if (window._simulateReplyInProgress) return;
             function showTypingIndicator() {
                 if (!settings.typingIndicatorEnabled) return;
                 const tiWrapper = document.getElementById('typing-indicator-wrapper');
@@ -1668,6 +1670,9 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 return;
             }
 
+            // 同一时间只允许一轮回复运行
+            if (window._simulateReplyInProgress) return;
+            window._simulateReplyInProgress = true;
             // 确认有可用回复后再展示“正在输入中”，避免空转
             showTypingIndicator();
             let delay = 0;
@@ -1690,6 +1695,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         }
                     }
                     if (!replyText && i === replyCount - 1) {
+                        window._simulateReplyInProgress = false;
                         (function(){try{if(window._typingIndicatorAutoHideTimer){clearTimeout(window._typingIndicatorAutoHideTimer);window._typingIndicatorAutoHideTimer=null;}}catch(e){}var _tiW=document.getElementById('typing-indicator-wrapper');if(_tiW){var _tiInner=_tiW.querySelector('.typing-indicator');if(_tiInner){_tiInner.classList.add('hiding');setTimeout(function(){_tiW.style.display='none';if(_tiInner)_tiInner.classList.remove('hiding');},240);}else{_tiW.style.display='none';}}})();
                         return;
                     }
@@ -1703,16 +1709,10 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     const shouldSendSticker = enabledStickerPool.length > 0 && Math.random() < 0.2;
 
                     let finalText = replyText;
-                    let separateEmoji = null;
-                    if (customEmojis && customEmojis.length > 0 && Math.random() < 0.2) {
+                    // 表情只混入当前气泡，不再额外创建气泡突破条数上限
+                    if (settings.emojiMixEnabled !== false && customEmojis && customEmojis.length > 0 && Math.random() < 0.2) {
                         const emoji = customEmojis[Math.floor(Math.random() * customEmojis.length)];
-                        if (settings.emojiMixEnabled !== false) {
-                            finalText = Math.random() < 0.5
-                                ? emoji + ' ' + replyText
-                                : replyText + ' ' + emoji;
-                        } else {
-                            separateEmoji = emoji;
-                        }
+                        finalText = Math.random() < 0.5 ? emoji + ' ' + replyText : replyText + ' ' + emoji;
                     }
 
                     addMessage({
@@ -1726,6 +1726,8 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         replyTo: (i === 0 && recentUserMsgs.length > 0 && Math.random() < 0.3)
                             ? (function(){ const m = recentUserMsgs[Math.floor(Math.random() * recentUserMsgs.length)]; return { id: m.id, text: m.text, sender: m.sender }; })()
                             : null,
+                        // 贴图与文字合并为同一条消息，不额外占用气泡数量
+                        image: shouldSendSticker ? enabledStickerPool[Math.floor(Math.random() * enabledStickerPool.length)] : null,
                         type: 'normal'
                     });
                     if (typeof window._sendPartnerNotification === 'function') {
@@ -1733,42 +1735,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                     }
                     playSound('message');
 
-                    if (shouldSendSticker) {
-                        const randomSticker = enabledStickerPool[Math.floor(Math.random() * enabledStickerPool.length)];
-                        setTimeout(() => {
-                            addMessage({
-                                id: Date.now() + i + 2000,
-                                sender: settings.partnerName || '对方',
-                                text: '',
-                                timestamp: new Date(),
-                                image: randomSticker,
-                                status: 'received',
-                                favorited: false,
-                                note: null,
-                                type: 'normal'
-                            });
-                            playSound('message');
-                            if (typeof window._sendPartnerNotification === 'function') {
-                                window._sendPartnerNotification(settings.partnerName || '对方', '[表情]');
-                            }
-                        }, 400 + Math.random() * 600);
-                    }
-
-                    if (separateEmoji) {
-                        setTimeout(() => {
-                            addMessage({
-                                id: Date.now() + i + 1000,
-                                sender: settings.partnerName || '对方',
-                                text: separateEmoji,
-                                timestamp: new Date(),
-                                status: 'received',
-                                favorited: false,
-                                note: null,
-                                type: 'normal'
-                            });
-                            playSound('message');
-                        }, 300 + Math.random() * 400);
-                    }
+                    // 贴图已合并到当前消息，不再追加独立气泡。
 
                     if (i === replyCount - 1) {
                         (function() {
@@ -1792,6 +1759,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                                 }
                             }
                         })();
+                        window._simulateReplyInProgress = false;
                     }
                     } catch (e) {
                         console.error('[simulateReply] 渲染/回填出错:', e);
@@ -1803,6 +1771,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                                 if (_tiW2) _tiW2.style.display = 'none';
                             })();
                         } catch (e2) {}
+                        if (i === replyCount - 1) window._simulateReplyInProgress = false;
                     }
                 }, delay);
             }

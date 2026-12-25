@@ -406,7 +406,7 @@ window.updateEnvelopeReplyEstimate = function() {
     if (!minInput || !maxInput || !info) return;
     const minMinutes = Math.max(1, parseInt(minInput.value, 10) || 1);
     const maxHours = Math.max(1, parseInt(maxInput.value, 10) || 1);
-    const minText = minMinutes < 60 ? minMinutes + ' 分钟' : (minMinutes / 60).toFixed(1).replace(/\\.0$/, '') + ' 小时';
+    const minText = minMinutes < 60 ? minMinutes + ' 分钟' : (minMinutes / 60).toFixed(1).replace(/\.0$/, '') + ' 小时';
     info.textContent = minMinutes > maxHours * 60
         ? '最短等待时间不能超过最长等待时间'
         : `预计将在 ${minText} 至 ${maxHours} 小时内收到回信（8-12 句话）`;

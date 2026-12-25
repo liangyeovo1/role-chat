@@ -736,15 +736,14 @@
     <div class="modal" id="ai-connection-modal">
         <div class="modal-content ai-connection-content">
             <div class="modal-title"><i class="fas fa-brain"></i><span>AI 字卡选择器 · 接入设置</span></div>
-            <div class="ai-config-description">连接文本模型后，可用于理解聊天上下文并从现有字卡中挑选回复。当前先配置连接信息。</div>
-            <label class="ai-config-label" for="ai-api-url">API 接口地址</label>
-            <input class="modal-input" id="ai-api-url" type="url" placeholder="https://api.deepseek.com" autocomplete="url">
-            <label class="ai-config-label" for="ai-api-key">API Key</label>
-            <div class="ai-key-row"><input class="modal-input" id="ai-api-key" type="password" placeholder="粘贴你的 API Key" autocomplete="off"><button type="button" class="modal-btn modal-btn-secondary" id="ai-key-visibility">显示</button></div>
-            <label class="ai-config-label" for="ai-model-name">模型名称</label>
-            <div class="ai-model-row"><select class="modal-input" id="ai-model-name" aria-label="选择模型"><option value="deepseek-chat">deepseek-chat</option></select><button type="button" class="modal-btn modal-btn-secondary" id="fetch-ai-models">获取模型列表</button></div><small class="ai-model-hint">填写 API 地址和 Key 后，点击“获取模型列表”即可加载该服务商开放的模型；若接口不支持，可手动输入模型名称。</small>
-            <div class="ai-mode-row"><div><strong>AI 智能选卡模式</strong><small>开启后由AI判断语境并选择已有字卡</small></div><label class="ai-switch"><input id="ai-card-mode" type="checkbox"><span></span></label></div>
-            <div class="ai-security-note"><i class="fas fa-shield-alt"></i><span>提醒：当前为浏览器本地配置，密钥不会写入源码或上传到网站服务器，但保存在本机浏览器中，仍可被本机开发者工具读取。不要在公共设备使用。正式公开部署建议增加后端代理保护密钥。</span></div>
+            <div class="ai-config-description">这里配置的是安全后端代理地址，不是模型服务商的 API 地址。模型密钥只放在 Cloudflare Worker 的 Secret 中，网页不会保存或发送密钥。</div>
+            <label class="ai-config-label" for="ai-worker-url">Cloudflare Worker 后端代理地址</label>
+            <input class="modal-input" id="ai-worker-url" type="url" placeholder="https://你的Worker名称.你的子域名.workers.dev" autocomplete="url">
+            <label class="ai-config-label" for="ai-model-name">模型 ID</label>
+            <div class="ai-model-row"><select class="modal-input" id="ai-model-name" aria-label="选择模型"><option value="Deepseek 4.1 Flash">先获取模型列表</option></select><button type="button" class="modal-btn modal-btn-secondary" id="fetch-ai-models">获取模型列表</button></div>
+            <small class="ai-model-hint">先测试 Worker，再获取模型列表。请选服务商实际返回的模型 ID；显示名称不一定等于接口调用 ID。</small>
+            <div class="ai-mode-row"><div><strong>AI 智能选卡模式</strong><small>开启后真正调用模型理解语境，并且只能选择现有字卡</small></div><label class="ai-switch"><input id="ai-card-mode" type="checkbox"><span></span></label></div>
+            <div class="ai-security-note"><i class="fas fa-shield-alt"></i><span>安全机制：浏览器只保存 Worker 地址和模型 ID。上游 API Key 必须保存在 Cloudflare Worker 的 Secret 中；未配置后端时不会启用随机兜底。</span></div>
             <div id="ai-connection-status" class="ai-connection-status" role="status">尚未配置 API。</div>
             <div class="modal-buttons ai-config-buttons">
                 <button class="modal-btn modal-btn-secondary" id="close-ai-connection">关闭</button>
@@ -2344,6 +2343,7 @@
     <script src="js/listeners.js"></script>
     <script src="js/app.js"></script>
     <script src="js/ai-settings.js"></script>
+    <script src="js/ai-runtime.js"></script>
     <script src="js/daily-life.js"></script>
     <script src="js/mobile-viewport.js"></script>
 </body>

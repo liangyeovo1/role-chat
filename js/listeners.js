@@ -1067,8 +1067,16 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
                 }
                 function updateReplyCountProbabilityTotal() {
                     if (!replyCountProbabilityTotal) return;
-                    const total = settings.replyCountProbabilities.slice(0, settings.maxReplyMessages).reduce((sum, value) => sum + (Number(value) || 0), 0);
-                    replyCountProbabilityTotal.textContent = '当前上限内权重合计：' + (Math.round(total * 10) / 10) + '%；系统会按比例换算为实际概率。';
+                    // 直接汇总页面上实际显示的输入框，避免设置状态与界面数值不同步。
+                    const visibleInputs = replyCountProbabilityList
+                        ? Array.from(replyCountProbabilityList.querySelectorAll('input[data-reply-count-probability]'))
+                        : [];
+                    const total = visibleInputs.reduce((sum, input) => {
+                        const value = Number(input.value);
+                        return sum + (Number.isFinite(value) && value >= 0 ? value : 0);
+                    }, 0);
+                    const roundedTotal = Math.round((total + Number.EPSILON) * 100) / 100;
+                    replyCountProbabilityTotal.textContent = '当前显示权重合计：' + roundedTotal + '；系统会按比例换算为实际概率。';
                 }
                 replyMessageCountSlider.value = settings.maxReplyMessages;
                 replyMessageCountValue.textContent = settings.maxReplyMessages + '条';

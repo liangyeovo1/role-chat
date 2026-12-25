@@ -74,7 +74,7 @@
     const cfg = config();
     const response = await fetch(url + '/chat/completions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: cfg.model || '', messages: messagesPayload, temperature: 0.1, max_tokens: maxTokens || 700 })
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (cfg.accessToken || '') },\n      body: JSON.stringify({ model: cfg.model || '', messages: messagesPayload, temperature: 0.1, max_tokens: maxTokens || 700 })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error((data.error && data.error.message) || data.detail || data.error || ('HTTP ' + response.status));

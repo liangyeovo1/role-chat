@@ -740,8 +740,8 @@
         <div class="modal-content ai-connection-content">
             <div class="modal-title"><i class="fas fa-brain"></i><span>AI 字卡选择器 · 接入设置</span></div>
             <div class="ai-settings-tabs" role="tablist" aria-label="AI设置分类">
-                <button type="button" class="ai-settings-tab active" id="ai-tab-connection" role="tab" aria-selected="true">AI 接入设置</button>
-                <button type="button" class="ai-settings-tab" id="ai-tab-persona" role="tab" aria-selected="false">人物设置</button>
+                <button type="button" class="ai-settings-tab active" id="ai-tab-connection" role="tab" aria-selected="true" onclick="window.switchAISettingsTab('connection')" style="position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;">AI 接入设置</button>
+                <button type="button" class="ai-settings-tab" id="ai-tab-persona" role="tab" aria-selected="false" onclick="window.switchAISettingsTab('persona')" style="position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;">人物设置</button>
             </div>
             <section id="ai-connection-pane" class="ai-settings-pane">
             <div class="ai-config-description">这里配置的是安全后端代理地址，不是模型服务商的 API 地址。模型密钥只放在 Cloudflare Worker 的 Secret 中，网页不会保存或发送密钥。</div>

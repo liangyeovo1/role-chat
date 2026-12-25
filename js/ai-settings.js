@@ -61,6 +61,10 @@
     $('ai-tab-persona').setAttribute('aria-selected',String(persona));
     if(persona)renderPersonaSettings();
   }
+  window.switchAISettingsTab = function(tab) {
+    try { switchTab(tab); }
+    catch (error) { console.error('AI settings tab switch failed:', error); }
+  };
   async function testConnection() {
     const url=cleanUrl($('ai-worker-url').value);
     if(!url){status('请填写 Cloudflare Worker 地址。','error');return;}

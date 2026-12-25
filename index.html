@@ -1268,7 +1268,12 @@
                             <input type="range" min="1" max="10" step="1" value="3" class="font-size-slider" id="reply-message-count-slider">
                             <span class="cs-slider-val" id="reply-message-count-value">3条</span>
                         </div>
-                        <div style="font-size:11px;color:var(--text-secondary);padding:0 2px 10px;">每轮可随机发送 1 条至设定上限，通常少发，必要时才连续多发</div>
+                        <div style="font-size:11px;color:var(--text-secondary);padding:0 2px 10px;">单轮最大条数是上限；下面可分别设置实际发送 1～上限条的概率，系统会按比例抽取。</div>
+                        <div id="reply-count-probability-controls" style="padding:0 2px 12px;">
+                            <div style="font-size:12px;font-weight:600;margin-bottom:7px;">回复条数概率</div>
+                            <div id="reply-count-probability-list" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;"></div>
+                            <div id="reply-count-probability-total" style="font-size:11px;color:var(--text-secondary);margin-top:7px;">概率合计：100%</div>
+                        </div>
                         <div class="setting-pill-row" id="emoji-mix-toggle">
                             <span class="setting-pill-icon"><i class="fas fa-smile"></i></span>
                             <span class="setting-pill-label">表情混入消息 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;">开启后表情与文字同条发送</span></span>

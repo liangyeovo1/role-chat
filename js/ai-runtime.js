@@ -73,7 +73,7 @@
     if (!url) throw new Error('尚未填写 Cloudflare Worker 后端代理地址。');
     const cfg = config();
     const response = await fetch(url + '/chat/completions', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (cfg.accessToken || '') },
       body: JSON.stringify({ model: cfg.model || '', messages: messagesPayload, temperature: 0.1, max_tokens: maxTokens || 700 })
     });

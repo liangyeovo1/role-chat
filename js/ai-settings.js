@@ -32,7 +32,7 @@
       const r=await fetch(url+'/health',{headers:{'Accept':'application/json','Authorization':'Bearer '+token}});
       const d=await r.json();
       if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));
-      if(!d.configured)throw new Error('Worker 已运行，但尚未配置上游 API Key 或接口地址。');
+      if(!d.configured)throw new Error('Worker 已运行，但尚未配置上游 API Key、访问口令或接口地址。');
       status('后端连接成功，密钥配置正常。现在可以获取模型列表。','success');
     }catch(e){status('连接失败：'+e.message,'error');}
   }

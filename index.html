@@ -465,13 +465,25 @@
                     </div>
                     <textarea id="envelope-input" placeholder="亲爱的，&#10;&#10;今天想跟你说..."></textarea>
                 </div>
-                <div style="display:flex; align-items:center; gap:8px; margin:4px 0 6px; font-size:12px; padding: 0 2px;">
+                <div style="display:flex; align-items:center; gap:8px; margin:4px 0 10px; font-size:12px; padding: 0 2px;">
                     <input type="checkbox" id="env-send-to-chat" style="width:15px;height:15px; cursor:pointer; accent-color:var(--accent-color);">
                     <label for="env-send-to-chat" style="cursor:pointer; color:var(--text-secondary);">同时发送到聊天记录</label>
                 </div>
+                <div style="padding:12px 13px;margin:0 0 10px;border:1px solid var(--border-color);border-radius:13px;background:var(--secondary-bg);">
+                    <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:9px;">✉ 回信时间</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <label style="font-size:11px;color:var(--text-secondary);">最短等待时间（分钟）
+                            <input id="env-reply-min" type="number" min="1" max="10080" step="1" value="600" inputmode="numeric" oninput="window.updateEnvelopeReplyEstimate && window.updateEnvelopeReplyEstimate()" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:8px;border:1px solid var(--border-color);border-radius:8px;background:var(--primary-bg);color:var(--text-primary);font-size:14px;">
+                        </label>
+                        <label style="font-size:11px;color:var(--text-secondary);">最长等待时间（小时）
+                            <input id="env-reply-max" type="number" min="1" max="168" step="1" value="24" inputmode="numeric" oninput="window.updateEnvelopeReplyEstimate && window.updateEnvelopeReplyEstimate()" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:8px;border:1px solid var(--border-color);border-radius:8px;background:var(--primary-bg);color:var(--text-primary);font-size:14px;">
+                        </label>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;line-height:1.5;">角色会在这个时间范围内随机回信，不会每次都卡在同一个时间</div>
+                </div>
                 <div class="env-send-info">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span id="env-reply-time-info">对方将在 10-24 小时内回信（8-12 句话）</span>
+                    <span id="env-reply-time-info">预计将在 10 小时至 24 小时内收到回信（8-12 句话）</span>
                 </div>
                 <div style="display:flex;gap:8px;">
                     <button class="modal-btn modal-btn-secondary" id="cancel-compose" onclick="cancelEnvelopeCompose()" style="flex:1;">取消</button>

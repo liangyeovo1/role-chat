@@ -10906,8 +10906,8 @@ body {
     touch-action: pan-y;
 }
 .input-area-wrapper {
-    position: absolute;
-    bottom: 0;
+    position: fixed;
+    bottom: var(--app-keyboard-bottom-inset, 0px);
     left: 0;
     right: 0;
     width: 100%;
@@ -10943,5 +10943,43 @@ body {
     }
     #immersive-exit-btn {
         display: none !important;
+    }
+}
+
+
+/* Refined Android keyboard handling and a slightly narrower bottom dock */
+@media (max-width: 1024px) {
+    .input-area-wrapper {
+        position: fixed !important;
+        bottom: var(--app-keyboard-bottom-inset, 0px) !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        border-radius: 16px 16px 0 0;
+        overflow: visible;
+        background: var(--input-area-bg) !important;
+        background-color: var(--input-area-bg) !important;
+        box-sizing: border-box;
+    }
+    body.with-background .input-area-wrapper {
+        background: var(--input-area-bg) !important;
+        background-color: var(--input-area-bg) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    body.keyboard-open .input-area-wrapper,
+    body.keyboard-open.with-background .input-area-wrapper {
+        background: var(--input-area-bg) !important;
+        background-color: var(--input-area-bg) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        padding-bottom: 0 !important;
+    }
+    .input-area-wrapper .input-area {
+        background: var(--input-area-bg) !important;
+        border-radius: 16px 16px 0 0;
+    }
+    body.immersive-mode .main-chat-area {
+        padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     }
 }

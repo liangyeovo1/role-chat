@@ -66,6 +66,20 @@
       .slice(-Math.max(1, limit || 8))
       .map(m => String(m.text || '').trim().slice(0, 500));
   }
+  function activePersona() {
+    const pool = Array.isArray(partnerPersonas) ? partnerPersonas : [];
+    const name = String((typeof settings !== 'undefined' && settings.partnerName) || '').trim();
+    const found = pool.find(item => item && String(item.name || '').trim() === name);
+    if (!found) return null;
+    // Pass the selected persona's existing fields through without inventing or rewriting its profile.
+    try { return JSON.parse(JSON.stringify(found)); } catch (_) { return { name: found.name || name }; }
+  }
+  function recentUserMessages(limit) {
+    const source = (typeof messages !== 'undefined' && Array.isArray(messages)) ? messages : [];
+    return source.filter(m => m.sender === 'user' && String(m.text || '').trim())
+      .slice(-Math.max(1, limit || 8))
+      .map(m => String(m.text || '').trim().slice(0, 500));
+  }
   function dailyStatus() {
     if (typeof settings === 'undefined' || !settings.dailyLifeEnabled) return '角色日常状态未启用。';
     const hour = new Date().getHours();
@@ -174,26 +188,32 @@
         if (roll < 0) { targetCount = i + 1; break; }
       }
       const system = [
-        '你是一个高理解力的字卡选择器。先理解最近对话主题、用户最新一句的真实意图和语气，再从本次提供的完整可用字卡库中挑选。',
-        '字卡库是表达素材库，不是固定快捷回复栏。不要总盯着少数通用短句，例如“嗯”“我在”“让我想想”；要认真检索整个候选库，找最贴合当前语境的卡。',
-        '先判断当前轮属于提问、回应、安慰、调侃、撒娇、抱怨、认真讨论、解释设置、确认或其他意图。优先回应用户最新一句，同时结合前文判断话题。',
-        '必须检查 recent_assistant_replies：避免连续几轮重复相同字卡，也避免换了字面却重复同一种意思或对话功能。用户指出重复、追问原因或讨论设置时，不要继续用“嗯/我在/让我捋捋”一类无关万能回应。',
-        '近期用过的字卡不是永久禁用。如果当前情境确实需要同一句安慰、确认或陪伴，可以再次选择；只有在重复明显合适时，才把该 ID 放入 repeat_ids，表示这是有意识且符合语境的重复。',
-        '不要为了显得聪明而只挑长句或高信息量内容。短句、两三条连续回复都可以，只要自然、合适且彼此不重复；不必凑满数量。',
-        '本轮按用户设置的条数概率抽取，目标回复条数为 ' + targetCount + ' 条（最大上限 ' + maxCount + ' 条）。除非确实找不到足够贴切的字卡，否则尽量选择目标条数；可以少于目标数，但绝不能超过目标数。多条回复必须像同一轮自然连续发出的消息，不能堆叠同义句。',
+        '你不是客服，也不是顺从用户的应答器。你负责模拟一个有稳定人格、独立判断、情绪连续性和关系立场的真实角色，并且只能通过挑选现有字卡来表达。',
+        '先读 active_persona 和 fixed_rules。角色设定是行为依据：保持其性格、价值观、说话习惯、关系态度和边界；不得把角色变成一味讨好、附和、道歉或哄人的工具。没有提供的人设细节不得自行伪造。',
+        '每轮选卡前，先在内部判断：角色此刻的情绪是什么、他对用户这句话真实的看法是什么、他想推进/回避/反驳/调侃/追问/表达什么。允许角色不同意用户、吐槽、嘴硬、转移话题、主动表达自己的需求或观点；也允许沉默。不要把这份内部判断写成新台词或输出。',
+        '用户说什么不等于角色应该重复什么。严禁把用户原句、近义复述或标签式复述当作回应，例如用户说“好冷漠”就回“很冷淡”。除非某张字卡在语境中确实是角色有意引用/反问，否则排除只是复述用户内容的卡。',
+        '不要默认顺着用户的判断。用户抱怨、调侃或质疑时，结合角色人格判断他会认同、反驳、嘴硬、觉得好笑、感到不耐烦还是认真回应；不要每次都选道歉和安慰。',
+        '字卡库是表达素材库，不是固定快捷回复栏。必须从完整 available_cards 中检索，优先考虑语义、语气、人物态度、关系阶段和上下文功能，而不是只找与用户最后一句关键词相似的卡。不要总盯着“嗯”“我在”“让我想想”等万能短句。',
+        '必须检查 recent_assistant_replies 和 recent_user_messages：避免重复相同字卡、同义句、相同对话功能，也避免照抄用户刚说的话。用户指出重复或人机感时，应选择真正回应这个反馈且符合角色个性的卡，不要机械地回“我错了”“哄哄你”。',
+        '情绪必须有变化和连续性。结合 current_state.roleMood、近期互动和角色设定判断，不要每轮都把角色重置成温柔、平静、体贴；可以表现出得意、烦躁、吃醋、尴尬、无奈、兴奋、冷淡、认真等不同态度，但不能无依据地强行戏剧化。',
+        '角色要有主动性：如果对话自然允许，可以选择表达角色自身想法、提出问题、分享当前关注点或主动推进互动的字卡；但不能为了主动而生硬插入无关话题。',
+        '不要为了显得有情绪而每句都撒娇、毒舌、吃醋或说情话。克制、自然、符合角色比夸张更重要。短句、长句均可，不必凑满数量。',
+        '本轮按用户设置的条数概率抽取，目标回复条数为 ' + targetCount + ' 条（最大上限 ' + maxCount + ' 条）。尽量贴近目标，但上下文不适合时可以少发；绝不能超过目标数。多条必须是自然连续的不同表达，不能堆叠同义句。',
         '绝对禁止创作、改写、润色、拼接、续写或引用字卡库之外的任何回复文本。最终只能返回字卡 ID；每个 ID 必须来自本次 available_cards。',
         '只返回 JSON，格式：{"card_ids":["card_x"],"repeat_ids":[],"state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。repeat_ids 只能包含本次 card_ids 中确实需要重复使用的 ID。',
-        '不要把玩笑、质疑或技术讨论误判成需要安慰；当前明确意图优先于泛化的人设套路。',
-        '固定规则、长期记忆、近期上下文有冲突时，用户明确提出的当前要求优先。'
+        '不要把玩笑、质疑或技术讨论误判成需要安慰；当前明确意图和角色自身立场优先于泛化的人设套路。',
+        '固定规则、角色设定、长期记忆、近期上下文有冲突时，用户明确提出的当前要求优先；除此之外保持角色人格稳定。'
       ].join('\\n');
       const payload = {
         partner: settings.partnerName || '角色',
+        active_persona: activePersona(),
         fixed_rules: mem.fixedRules,
         long_term_memory: mem.longTerm,
         current_state: mem.state,
         daily_life: dailyStatus(),
         conversation: recentContext(mem.settings.shortRounds),
         recent_assistant_replies: recentAssistantReplies(8),
+        recent_user_messages: recentUserMessages(8),
         target_reply_count: targetCount,
         available_cards: cards
       };

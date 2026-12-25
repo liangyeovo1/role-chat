@@ -28,8 +28,11 @@
     return mem;
   }
   function config() {
-    try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}'); }
-    catch (_) { return {}; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
+      if (saved.apiKey) { delete saved.apiKey; localStorage.setItem(CONFIG_KEY, JSON.stringify(saved)); }
+      return saved;
+    } catch (_) { return {}; }
   }
   function workerUrl() { return String(config().workerUrl || '').trim().replace(/\/+$/, ''); }
   function hash(text) {

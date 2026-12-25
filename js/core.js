@@ -157,6 +157,7 @@ function loadMoreHistory() {
                 musicPlayerEnabled: false,
                 replyDelayMin: 3000,
                 replyDelayMax: 7000,
+                maxReplyMessages: 3,
                 inChatAvatarEnabled: true,
                 inChatAvatarSize: 36,
                 inChatAvatarPosition: 'center',
@@ -1639,7 +1640,9 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 return;
             }
 
-            const replyCount = Math.random() < 0.75 ? 1: (Math.random() < 0.95 ? 2: 3);
+            const maxReplyMessages = Math.max(1, Math.min(10, parseInt(settings.maxReplyMessages, 10) || 3));
+            // 倾向于少量发送，但允许根据随机节奏达到用户设定的上限
+            const replyCount = Math.max(1, Math.ceil(Math.pow(Math.random(), 3) * maxReplyMessages));
             if (!customReplies || customReplies.length === 0) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
                 return;

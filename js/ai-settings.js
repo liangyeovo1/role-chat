@@ -27,7 +27,7 @@
     if(!url){status('请填写 Cloudflare Worker 地址。','error');return;}
     status('正在检查后端代理…');
     try{
-      const r=await fetch(url+'/health',{headers:{'Accept':'application/json'}});
+      const token=$('ai-worker-token').value.trim()||read().accessToken||'';\n      const r=await fetch(url+'/health',{headers:{'Accept':'application/json','Authorization':'Bearer '+token}});
       const d=await r.json();
       if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));
       if(!d.configured)throw new Error('Worker 已运行，但尚未配置上游 API Key 或接口地址。');

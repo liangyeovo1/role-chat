@@ -100,7 +100,7 @@
             const select = document.getElementById('daily-life-routine');
             if (select) select.value = settings.dailyLifeRoutine || 'standard';
             updateView();
-            modal.style.display = 'flex';
+            if (typeof showModal === 'function') showModal(modal); else modal.style.display = 'flex';
         });
         setToggle('daily-life-enabled-row', 'dailyLifeEnabled');
         setToggle('daily-life-visible-row', 'dailyLifeVisible');
@@ -114,8 +114,8 @@
             updateView();
         });
         const close = document.getElementById('daily-life-close');
-        if (close) close.addEventListener('click', () => { modal.style.display = 'none'; });
-        if (modal) modal.addEventListener('click', e => { if (e.target === modal) modal.style.display = 'none'; });
+        if (close) close.addEventListener('click', () => { if (typeof hideModal === 'function') hideModal(modal); else modal.style.display = 'none'; });
+        if (modal) modal.addEventListener('click', e => { if (e.target === modal) { if (typeof hideModal === 'function') hideModal(modal); else modal.style.display = 'none'; } });
         const refresh = document.getElementById('daily-life-refresh');
         if (refresh) refresh.addEventListener('click', updateView);
         updateView();

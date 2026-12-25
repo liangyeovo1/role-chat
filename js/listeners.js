@@ -1029,6 +1029,19 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
             }
             updateDelayUI();
 
+            const replyMessageCountSlider = document.getElementById('reply-message-count-slider');
+            const replyMessageCountValue = document.getElementById('reply-message-count-value');
+            if (replyMessageCountSlider && replyMessageCountValue) {
+                settings.maxReplyMessages = Math.max(1, Math.min(10, parseInt(settings.maxReplyMessages, 10) || 3));
+                replyMessageCountSlider.value = settings.maxReplyMessages;
+                replyMessageCountValue.textContent = settings.maxReplyMessages + '条';
+                replyMessageCountSlider.addEventListener('input', (e) => {
+                    settings.maxReplyMessages = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
+                    replyMessageCountValue.textContent = settings.maxReplyMessages + '条';
+                });
+                replyMessageCountSlider.addEventListener('change', throttledSaveData);
+            }
+
             minDelaySlider.addEventListener('input', (e) => {
                 settings.replyDelayMin = parseInt(e.target.value, 10);
                 if (settings.replyDelayMin > settings.replyDelayMax) {

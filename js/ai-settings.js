@@ -2,7 +2,7 @@
 (function () {
   const STORE_KEY = 'milk_ai_card_config_v1';
   const $ = id => document.getElementById(id);
-  const read = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (_) { return {}; } };
+  const read = () => { try { const c=JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); if(c.apiKey){delete c.apiKey;localStorage.setItem(STORE_KEY,JSON.stringify(c));} return c; } catch (_) { return {}; } };
   const status = (message, type) => { const el=$('ai-connection-status'); if(el){el.textContent=message;el.dataset.state=type||'info';} };
   const cleanUrl = value => String(value||'').trim().replace(/\/+$/,'');
   function renderModels(models, selected) {

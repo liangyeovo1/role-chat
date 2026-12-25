@@ -1,0 +1,7 @@
+name = "role-chat-ai-proxy"
+main = "cloudflare/worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+UPSTREAM_BASE_URL = "https://www.ygxnhzy.cn/v1"
+ALLOWED_ORIGIN = "https://liangyeovo1.github.io"

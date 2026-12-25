@@ -11,9 +11,13 @@
             const vv = window.visualViewport;
             const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
             const top = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+            const keyboardInset = vv
+                ? Math.max(0, window.innerHeight - (vv.height + top))
+                : 0;
             root.style.setProperty('--app-viewport-height', Math.max(1, height) + 'px');
             root.style.setProperty('--app-viewport-top', Math.max(0, top) + 'px');
-            document.body && document.body.classList.toggle('keyboard-open', !!(vv && window.innerHeight - vv.height > 120));
+            root.style.setProperty('--app-keyboard-bottom-inset', keyboardInset + 'px');
+            document.body && document.body.classList.toggle('keyboard-open', keyboardInset > 80 || (!!vv && window.innerHeight - vv.height > 120));
         });
     }
 

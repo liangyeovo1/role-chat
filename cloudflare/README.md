@@ -7,7 +7,8 @@
 1. 登录 Cloudflare，打开 **Workers & Pages**，创建一个 Worker，名称可用 `role-chat-ai-proxy`。
 2. 将本仓库的 `cloudflare/worker.js` 内容复制到 Worker 的代码编辑器并部署；或者在电脑安装 Wrangler 后，在仓库根目录运行 `npx wrangler deploy`。
 3. 在 Worker 的 **Settings → Variables and Secrets** 中添加：
-   - Secret：`UPSTREAM_API_KEY`，值为你在模型服务商处的 API Key。\n   - Secret：`APP_ACCESS_TOKEN`，设置一段足够长的随机访问口令（不要与 API Key 相同）。
+   - Secret：`UPSTREAM_API_KEY`，值为你在模型服务商处的 API Key。
+   - Secret：`APP_ACCESS_TOKEN`，设置一段足够长的随机访问口令（不要与 API Key 相同）。
    - Variable：`UPSTREAM_BASE_URL`，值为 `https://www.ygxnhzy.cn/v1`。
    - Variable：`ALLOWED_ORIGIN`，值为 `https://liangyeovo1.github.io`。
 4. 保存并重新部署。复制 Worker 的 `https://xxxx.workers.dev` 地址。

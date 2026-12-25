@@ -10907,7 +10907,7 @@ body {
 }
 .input-area-wrapper {
     position: fixed;
-    bottom: var(--app-keyboard-bottom-inset, 0px);
+    bottom: 0px;
     left: 0;
     right: 0;
     width: 100%;
@@ -10951,7 +10951,7 @@ body {
 @media (max-width: 1024px) {
     .input-area-wrapper {
         position: fixed !important;
-        bottom: var(--app-keyboard-bottom-inset, 0px) !important;
+        bottom: 0px !important;
         left: 10px !important;
         right: 10px !important;
         width: auto !important;
@@ -11055,7 +11055,7 @@ body {
         position: fixed !important;
         /* Align to the visual viewport bottom when Android Edge keeps the
            layout viewport behind the on-screen keyboard. */
-        bottom: var(--app-keyboard-bottom-inset, 0px) !important;
+        bottom: 0px !important;
         left: 0 !important;
         right: 0 !important;
         width: 100% !important;

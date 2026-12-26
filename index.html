@@ -1301,6 +1301,25 @@
                             <div id="reply-count-probability-list" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;"></div>
                             <div id="reply-count-probability-total" style="font-size:11px;color:var(--text-secondary);margin-top:7px;">概率合计：100%</div>
                         </div>
+                        <div style="padding:2px 2px 14px;border-top:1px solid var(--border-color);">
+                            <div style="font-size:12px;font-weight:600;margin:10px 0 8px;">AI 选卡参数</div>
+                            <div style="margin-bottom:12px;">
+                                <div class="cs-slider-row">
+                                    <span class="cs-slider-label">选卡温度</span>
+                                    <input type="range" min="0.1" max="1.2" step="0.05" value="0.7" class="font-size-slider" id="ai-card-temperature-slider">
+                                    <span class="cs-slider-val" id="ai-card-temperature-value">0.70</span>
+                                </div>
+                                <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;padding:0 2px;">控制模型挑选字卡时的变化度。较低更稳，较高更多样；不会改变字卡原文。</div>
+                            </div>
+                            <div>
+                                <div class="cs-slider-row">
+                                    <span class="cs-slider-label">思维发散度</span>
+                                    <input type="range" min="0" max="100" step="5" value="50" class="font-size-slider" id="ai-card-divergence-slider">
+                                    <span class="cs-slider-val" id="ai-card-divergence-value">50%</span>
+                                </div>
+                                <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;padding:0 2px;">控制检索联想范围。低值更贴近当前话题；高值会多考虑不同分类和间接表达，但仍必须与上下文相关。</div>
+                            </div>
+                        </div>
                         <div class="setting-pill-row" id="emoji-mix-toggle">
                             <span class="setting-pill-icon"><i class="fas fa-smile"></i></span>
                             <span class="setting-pill-label">表情混入消息 <span style="font-size:11px;color:var(--text-secondary);font-weight:400;">开启后表情与文字同条发送</span></span>

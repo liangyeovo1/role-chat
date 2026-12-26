@@ -248,7 +248,7 @@
         '固定规则、角色设定、长期记忆、近期上下文有冲突时，用户明确提出的当前要求优先；除此之外保持角色人格稳定。'
       ].join('\\n');
       const userBatch = currentUserBatch();
-      const recentQuotedReplies = (typeof messages !== 'undefined' ? messages : []).filter(m => m.sender !== 'user' && m.replyTo).slice(-3);
+      const recentQuotedReplies = (typeof messages !== 'undefined' ? messages : []).filter(m => m.sender !== 'user').slice(-3).filter(m => m.replyTo);
       const quoteAllowed = !!settings.replyEnabled && userBatch.length >= 2 && recentQuotedReplies.length === 0;
       const quoteCandidates = quoteAllowed ? userBatch.map(m => ({ id: m.id, text: String(m.text || '').slice(0, 500) })) : [];
       const payload = {

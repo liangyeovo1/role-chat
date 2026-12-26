@@ -201,7 +201,9 @@
         '每轮选卡前，先在内部判断：角色此刻的情绪是什么、他对用户这句话真实的看法是什么、他想推进/回避/反驳/调侃/追问/表达什么。允许角色不同意用户、吐槽、嘴硬、转移话题、主动表达自己的需求或观点；也允许沉默。不要把这份内部判断写成新台词或输出。',
         '用户说什么不等于角色应该重复什么。严禁把用户原句、近义复述或标签式复述当作回应，例如用户说“好冷漠”就回“很冷淡”。除非某张字卡在语境中确实是角色有意引用/反问，否则排除只是复述用户内容的卡。',
         '不要默认顺着用户的判断。用户抱怨、调侃或质疑时，结合角色人格判断他会认同、反驳、嘴硬、觉得好笑、感到不耐烦还是认真回应；不要每次都选道歉和安慰。',
-        '字卡库是表达素材库，不是固定快捷回复栏。必须从完整 available_cards 中检索，优先考虑语义、语气、人物态度、关系阶段和上下文功能，而不是只找与用户最后一句关键词相似的卡。不要总盯着“嗯”“我在”“让我想想”等万能短句。',
+        '字卡库是表达素材库，不是固定快捷回复栏。必须从完整 available_cards 中广泛检索。判断重点是“这张卡放在此刻是否像角色自然想说的话”，而不是它是否直接回答用户最后一句。允许跨类别、跨场景、跨情绪功能联想：例如用关心表达回应抱怨，用调侃缓和尴尬，用反问表达在意，用日常话题延续沉默，用角色自己的态度回应用户情绪。不要被字卡原分类或关键词限制。',
+        '选卡采用递进策略：先找直接回应；若不合适，再找语义/情绪/互动功能相近的卡；再扩大到其他分类中能自然接话、表达角色立场或推动关系的卡。只要有一张在当前上下文中自然成立，就优先选择它。不要把“不是完美匹配”当成沉默理由。',
+        '判断时从整段对话和角色当下意图出发，不要只盯着用户最后一句。允许回应用户话语背后的情绪、关系信号或未明说的意图，也允许角色不正面回答而自然地调侃、追问、转移、分享或表达自己的态度；但不得无缘无故跳题。',
         '必须检查 recent_assistant_replies 和 recent_user_messages：避免重复相同字卡、同义句、相同对话功能，也避免照抄用户刚说的话。用户指出重复或人机感时，应选择真正回应这个反馈且符合角色个性的卡，不要机械地回“我错了”“哄哄你”。',
         '情绪必须有变化和连续性。结合 current_state.roleMood、近期互动和角色设定判断，不要每轮都把角色重置成温柔、平静、体贴；可以表现出得意、烦躁、吃醋、尴尬、无奈、兴奋、冷淡、认真等不同态度，但不能无依据地强行戏剧化。',
         '角色要有主动性：如果对话自然允许，可以选择表达角色自身想法、提出问题、分享当前关注点或主动推进互动的字卡；但不能为了主动而生硬插入无关话题。',
@@ -227,21 +229,36 @@
         available_cards: cards
       };
       showTyping();
-      const raw = await callModel([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(payload) }], 900, 0.35);
-      const result = parseJson(raw);
-      if (!Array.isArray(result.card_ids)) throw new Error('模型没有返回 card_ids，已拦截本轮回复。');
-      updateState(result.state);
       const cardMap = new Map(cards.map(c => [c.id, c.text]));
-      const deliberateRepeats = new Set(Array.isArray(result.repeat_ids) ? result.repeat_ids : []);
       const recentReplyTexts = new Set(recentAssistantReplies(8));
-      const chosen = [];
-      for (const id of result.card_ids) {
-        if (typeof id !== 'string' || !cardMap.has(id) || chosen.includes(id) || chosen.length >= targetCount) continue;
-        const text = cardMap.get(id);
-        // Exact recent repeats are blocked unless the selector explicitly marks them as contextually intentional.
-        if (recentReplyTexts.has(text) && !deliberateRepeats.has(id)) continue;
-        chosen.push(id);
+      const selectCards = result => {
+        if (!result || !Array.isArray(result.card_ids)) return [];
+        const deliberateRepeats = new Set(Array.isArray(result.repeat_ids) ? result.repeat_ids : []);
+        const selected = [];
+        for (const id of result.card_ids) {
+          if (typeof id !== 'string' || !cardMap.has(id) || selected.includes(id) || selected.length >= targetCount) continue;
+          const text = cardMap.get(id);
+          // Recent exact repeats are allowed only when the model explains them as intentional.
+          if (recentReplyTexts.has(text) && !deliberateRepeats.has(id)) continue;
+          selected.push(id);
+        }
+        return selected;
+      };
+      let raw = await callModel([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(payload) }], 900, 0.35);
+      let result = parseJson(raw);
+      let chosen = selectCards(result);
+      // One deliberate second pass prevents an overly cautious first pass from turning into silence.
+      // It still selects only IDs from the same enabled card pool; no new text can be generated.
+      if (!chosen.length) {
+        const retrySystem = system + '\\n\\n补充选卡要求：上一轮没有选出可用字卡。请重新审视完整字卡库，这次不要寻找逐字对应或完美匹配。放宽到间接回应、情绪呼应、关系互动、角色态度、自然接话和主动推进等功能；跨越原分类寻找候选。只要有任何一张在整段对话中自然说得通，就选择最合适的 1 至 ' + targetCount + ' 张。只有所有候选都会显得突兀、违背角色或明显答非所问时，才返回空数组。仍然只能返回现有字卡 ID，绝不可创作台词。';
+        raw = await callModel([
+          { role: 'system', content: retrySystem },
+          { role: 'user', content: JSON.stringify({ ...payload, retry_reason: '首轮未选出有效字卡。请扩大语义和互动功能联想范围，不要仅按关键词匹配。' }) }
+        ], 900, 0.45);
+        result = parseJson(raw);
+        chosen = selectCards(result);
       }
+      if (Array.isArray(result.card_ids)) updateState(result.state);
       if (!chosen.length) {
         const currentCount = (typeof messages !== 'undefined' ? messages.length : mem.stats.lastMessageCount);
         const delta = Math.max(0, currentCount - (mem.stats.lastMessageCount === null ? currentCount : mem.stats.lastMessageCount));
@@ -252,7 +269,7 @@
           try { await compactMemory(mem); notify('长期记忆已自动整理。', 'success'); }
           catch (e) { console.warn('[AI memory] 自动整理失败：', e); }
         }
-        notify('AI 判断暂时没有合适的现有字卡，因此本轮没有发送。', 'info');
+        notify('经过两轮扩展检索，仍没有找到自然合适的现有字卡，因此本轮没有发送。', 'info');
         completed = true;
         return;
       }

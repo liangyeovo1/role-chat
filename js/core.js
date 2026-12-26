@@ -159,6 +159,8 @@ function loadMoreHistory() {
                 replyDelayMax: 7000,
                 maxReplyMessages: 3,
                 replyCountProbabilities: [60, 25, 10, 3, 1, 0.5, 0.3, 0.1, 0.05, 0.05],
+                aiCardTemperature: 0.7,
+                aiCardDivergence: 50,
                 envelopeReplyMinMinutes: 600,
                 envelopeReplyMaxHours: 24,
                 inChatAvatarEnabled: true,

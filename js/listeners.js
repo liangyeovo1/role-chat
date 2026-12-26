@@ -1089,6 +1089,32 @@ if (_chatSettingsEl) _chatSettingsEl.addEventListener('click', () => {
                 replyMessageCountSlider.addEventListener('change', throttledSaveData);
             }
 
+            const aiCardTemperatureSlider = document.getElementById('ai-card-temperature-slider');
+            const aiCardTemperatureValue = document.getElementById('ai-card-temperature-value');
+            const aiCardDivergenceSlider = document.getElementById('ai-card-divergence-slider');
+            const aiCardDivergenceValue = document.getElementById('ai-card-divergence-value');
+            if (aiCardTemperatureSlider && aiCardTemperatureValue && aiCardDivergenceSlider && aiCardDivergenceValue) {
+                settings.aiCardTemperature = Math.max(0.1, Math.min(1.2, Number(settings.aiCardTemperature ?? 0.7) || 0.7));
+                settings.aiCardDivergence = Math.max(0, Math.min(100, Number(settings.aiCardDivergence ?? 50)));
+                const renderAiCardControls = () => {
+                    aiCardTemperatureSlider.value = String(settings.aiCardTemperature);
+                    aiCardTemperatureValue.textContent = Number(settings.aiCardTemperature).toFixed(2);
+                    aiCardDivergenceSlider.value = String(settings.aiCardDivergence);
+                    aiCardDivergenceValue.textContent = settings.aiCardDivergence + '%';
+                };
+                renderAiCardControls();
+                aiCardTemperatureSlider.addEventListener('input', e => {
+                    settings.aiCardTemperature = Math.max(0.1, Math.min(1.2, Number(e.target.value)));
+                    renderAiCardControls();
+                });
+                aiCardTemperatureSlider.addEventListener('change', throttledSaveData);
+                aiCardDivergenceSlider.addEventListener('input', e => {
+                    settings.aiCardDivergence = Math.max(0, Math.min(100, Number(e.target.value)));
+                    renderAiCardControls();
+                });
+                aiCardDivergenceSlider.addEventListener('change', throttledSaveData);
+            }
+
             minDelaySlider.addEventListener('input', (e) => {
                 settings.replyDelayMin = parseInt(e.target.value, 10);
                 if (settings.replyDelayMin > settings.replyDelayMax) {

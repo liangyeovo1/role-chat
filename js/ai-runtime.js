@@ -2,7 +2,35 @@
 (function () {
   const CONFIG_KEY = 'milk_ai_card_config_v1';
   const MEMORY_KEY = 'milk_ai_memory_v1';
+  const DEBUG_KEY = 'milk_ai_card_debug_v1';
   const $ = id => document.getElementById(id);
+  function getDebugLogs() {
+    try { const value = JSON.parse(localStorage.getItem(DEBUG_KEY) || '[]'); return Array.isArray(value) ? value : []; }
+    catch (_) { return []; }
+  }
+  function saveDebugLog(entry) {
+    try {
+      const logs = getDebugLogs();
+      logs.push({ at: new Date().toISOString(), ...entry });
+      localStorage.setItem(DEBUG_KEY, JSON.stringify(logs.slice(-30)));
+      if ($('ai-card-debug-list')) renderDebugLogs();
+    } catch (error) { console.warn('[AI card debug] 记录保存失败：', error); }
+  }
+  function renderDebugLogs() {
+    const box = $('ai-card-debug-list');
+    if (!box) return;
+    const logs = getDebugLogs().slice(-10).reverse();
+    box.textContent = logs.length ? logs.map(log => {
+      const when = new Date(log.at).toLocaleString();
+      return [when, '用户输入：' + (log.userInput || '（无）'), '本轮意图：' + (log.intent || '未返回'), '检索字卡：' + (log.availableCount ?? '未知') + ' 张', '模型候选：' + (log.modelCardIds || []).join(', '), '最终选中：' + (log.selectedCards || []).join('；'), '引用：' + (log.quoteText || '未引用'), '说明：' + (log.note || '无')].join('\n');
+    }).join('\n\n────────────\n\n') : '还没有调试记录。完成几轮 AI 回复后，这里会显示选卡过程。';
+  }
+  function currentUserBatch() {
+    const source = (typeof messages !== 'undefined' && Array.isArray(messages)) ? messages : [];
+    let start = source.length - 1;
+    while (start >= 0 && source[start].sender === 'user') start--;
+    return source.slice(start + 1).filter(m => m.sender === 'user' && String(m.text || '').trim());
+  }
   const defaults = () => ({
     fixedRules: '角色只能使用现有字卡回复。不得改写、续写或创造字卡内容；无法找到合适字卡时可以不回复。固定人设和用户明确要求优先于自动总结。',
     longTerm: [],
@@ -213,10 +241,16 @@
         '不要为了显得有情绪而每句都撒娇、毒舌、吃醋或说情话。克制、自然、符合角色比夸张更重要。短句、长句均可，不必凑满数量。',
         '本轮按用户设置的条数概率抽取，目标回复条数为 ' + targetCount + ' 条（最大上限 ' + maxCount + ' 条）。尽量贴近目标，但上下文不适合时可以少发；绝不能超过目标数。多条必须是自然连续的不同表达，不能堆叠同义句。',
         '绝对禁止创作、改写、润色、拼接、续写或引用字卡库之外的任何回复文本。最终只能返回字卡 ID；每个 ID 必须来自本次 available_cards。',
-        '只返回 JSON，格式：{"card_ids":["card_x"],"repeat_ids":[],"state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。repeat_ids 只能包含本次 card_ids 中确实需要重复使用的 ID。',
+        '引用用户消息不是每轮必做动作。只有 quote_allowed 为 true 且某条 quote_candidates 确实值得单独回应、澄清或反驳时，才返回其 id；否则 quote_message_id 必须为 null。若本轮只有一条用户消息，或最近几轮已经引用过，后台会禁止引用。不要为了引用而引用。',
+        '请额外返回简短的 intent_summary（概括用户最新一轮的交际目的，不超过40字）和 selection_note（简短说明选卡与上下文的对应关系，不超过60字），不得输出思维链。',
+        '只返回 JSON，格式：{"card_ids":["card_x"],"repeat_ids":[],"quote_message_id":null,"intent_summary":"","selection_note":"","state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。repeat_ids 只能包含本次 card_ids 中确实需要重复使用的 ID。quote_message_id 只能是 quote_candidates 中的 id，否则必须为 null。
         '不要把玩笑、质疑或技术讨论误判成需要安慰；当前明确意图和角色自身立场优先于泛化的人设套路。',
         '固定规则、角色设定、长期记忆、近期上下文有冲突时，用户明确提出的当前要求优先；除此之外保持角色人格稳定。'
       ].join('\\n');
+      const userBatch = currentUserBatch();
+      const recentQuotedReplies = (typeof messages !== 'undefined' ? messages : []).filter(m => m.sender !== 'user' && m.replyTo).slice(-3);
+      const quoteAllowed = !!settings.replyEnabled && userBatch.length >= 2 && recentQuotedReplies.length === 0;
+      const quoteCandidates = quoteAllowed ? userBatch.map(m => ({ id: m.id, text: String(m.text || '').slice(0, 500) })) : [];
       const payload = {
         partner: settings.partnerName || '角色',
         active_persona: activePersona(),
@@ -228,6 +262,8 @@
         conversation: recentContext(mem.settings.shortRounds),
         recent_assistant_replies: recentAssistantReplies(8),
         recent_user_messages: recentUserMessages(8),
+        quote_candidates: quoteCandidates,
+        quote_allowed: quoteAllowed,
         target_reply_count: targetCount,
         available_cards: cards
       };
@@ -262,6 +298,17 @@
         chosen = selectCards(result);
       }
       if (Array.isArray(result.card_ids)) updateState(result.state);
+      const quoteId = quoteAllowed && quoteCandidates.some(item => String(item.id) === String(result.quote_message_id)) ? result.quote_message_id : null;
+      const quoteMessage = quoteId === null ? null : userBatch.find(item => String(item.id) === String(quoteId));
+      saveDebugLog({
+        userInput: userBatch.map(m => String(m.text || '')).join('\n').slice(0, 1600),
+        intent: String(result.intent_summary || '').slice(0, 80),
+        availableCount: cards.length,
+        modelCardIds: Array.isArray(result.card_ids) ? result.card_ids.slice(0, 10) : [],
+        selectedCards: chosen.map(id => cardMap.get(id)).filter(Boolean).slice(0, 10),
+        quoteText: quoteMessage ? String(quoteMessage.text || '').slice(0, 300) : '',
+        note: String(result.selection_note || '').slice(0, 120) || (!chosen.length ? '未找到通过校验的相关字卡' : '')
+      });
       if (!chosen.length) {
         const currentCount = (typeof messages !== 'undefined' ? messages.length : mem.stats.lastMessageCount);
         const delta = Math.max(0, currentCount - (mem.stats.lastMessageCount === null ? currentCount : mem.stats.lastMessageCount));
@@ -288,7 +335,7 @@
         addMessage({
           id: Date.now() + i, sender: settings.partnerName || '对方', text,
           timestamp: new Date(), status: 'received', favorited: false, note: null,
-          replyTo: i === 0 && lastUser && settings.replyEnabled ? { id: lastUser.id, text: lastUser.text, sender: lastUser.sender } : null,
+          replyTo: i === 0 && quoteMessage ? { id: quoteMessage.id, text: quoteMessage.text, sender: quoteMessage.sender } : null,
           image: null, type: 'normal'
         });
         if (typeof window._sendPartnerNotification === 'function') window._sendPartnerNotification(settings.partnerName || '对方', text);
@@ -306,6 +353,7 @@
         catch (e) { console.warn('[AI memory] 自动整理失败：', e); notify('本轮回复完成，但自动整理记忆失败：' + e.message, 'warning'); }
       }
     } catch (error) {
+      saveDebugLog({ userInput: currentUserBatch().map(m => String(m.text || '')).join('\n').slice(0, 1600), note: '本轮处理失败：' + (error.message || '未知错误') });
       console.error('[AI card selection]', error);
       notify('AI 本轮没有发送回复：' + (error.message || '未知错误') + '（未启用随机字卡兜底）', 'warning');
     } finally {
@@ -339,6 +387,7 @@
       row.append(input, del); list.appendChild(row);
     });
     $('ai-memory-stats').textContent = '待整理消息：' + mem.stats.pendingMessages + ' 条 · 累计整理：' + mem.stats.compactedMessages + ' 条 · 最近整理：' + (mem.stats.lastCompactionAt ? new Date(mem.stats.lastCompactionAt).toLocaleString() : '尚未整理');
+    renderDebugLogs();
   }
   function saveMemoryUI() {
     const mem = readMemory();
@@ -381,6 +430,8 @@
       </div>
       <div class="setting-pill-row" id="ai-memory-auto-row" style="margin-top:8px;"><span class="setting-pill-label">自动整理长期记忆</span><label class="ai-switch"><input id="ai-memory-auto" type="checkbox"><span></span></label></div>
       <div id="ai-memory-stats" style="font-size:11px;line-height:1.6;color:var(--text-secondary);padding:9px;background:var(--secondary-bg);border-radius:9px;margin-top:10px;"></div>
+      <div class="settings-section-title" style="margin-top:14px;">选卡过程调试记录 <button id="ai-card-debug-clear" class="modal-btn modal-btn-secondary" style="float:right;padding:4px 9px;">清空</button></div>
+      <pre id="ai-card-debug-list" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;font:11px/1.6 inherit;color:var(--text-secondary);padding:10px;background:var(--secondary-bg);border-radius:9px;"></pre>
       <div class="modal-buttons" style="flex-wrap:wrap;">
         <button class="modal-btn modal-btn-secondary" id="ai-memory-close">关闭</button>
         <button class="modal-btn modal-btn-secondary" id="ai-memory-compact">立即整理</button>
@@ -389,6 +440,7 @@
     document.body.appendChild(modal);
     $('ai-memory-close').addEventListener('click', () => hideModal(modal));
     $('ai-memory-save').addEventListener('click', saveMemoryUI);
+    $('ai-card-debug-clear').addEventListener('click', () => { localStorage.removeItem(DEBUG_KEY); renderDebugLogs(); notify('选卡调试记录已清空。', 'success'); });
     $('ai-memory-add').addEventListener('click', () => {
       const mem = readMemory();
       if (mem.longTerm.length >= mem.settings.maxLongTerm) { notify('已达到长期记忆数量上限，请先编辑或删除。', 'warning'); return; }
@@ -413,7 +465,8 @@
     isEnabled: () => !!config().enabled,
     reply,
     compact: () => compactMemory(readMemory()),
-    getMemory: readMemory
+    getMemory: readMemory,
+    getDebugLogs
   };
   document.addEventListener('DOMContentLoaded', () => {
     const panel = $('cs-panel-chat');

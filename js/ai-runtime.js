@@ -250,7 +250,7 @@
       // One deliberate second pass prevents an overly cautious first pass from turning into silence.
       // It still selects only IDs from the same enabled card pool; no new text can be generated.
       if (!chosen.length) {
-        const retrySystem = system + '\\n\\n补充选卡要求：上一轮没有选出可用字卡。请重新审视完整字卡库，这次不要寻找逐字对应或完美匹配。放宽到间接回应、情绪呼应、关系互动、角色态度、自然接话和主动推进等功能；跨越原分类寻找候选。只要有任何一张在整段对话中自然说得通，就选择最合适的 1 至 ' + targetCount + ' 张。只有所有候选都会显得突兀、违背角色或明显答非所问时，才返回空数组。仍然只能返回现有字卡 ID，绝不可创作台词。';
+        const retrySystem = system + '\n\n补充选卡要求：上一轮没有选出可用字卡。请重新审视完整字卡库，这次不要寻找逐字对应或完美匹配。放宽到间接回应、情绪呼应、关系互动、角色态度、自然接话和主动推进等功能；跨越原分类寻找候选。只要有任何一张在整段对话中自然说得通，就选择最合适的 1 至 ' + targetCount + ' 张。只有所有候选都会显得突兀、违背角色或明显答非所问时，才返回空数组。仍然只能返回现有字卡 ID，绝不可创作台词。';
         raw = await callModel([
           { role: 'system', content: retrySystem },
           { role: 'user', content: JSON.stringify({ ...payload, retry_reason: '首轮未选出有效字卡。请扩大语义和互动功能联想范围，不要仅按关键词匹配。' }) }

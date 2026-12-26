@@ -75,7 +75,7 @@ export async function onRequest(context) {
     return json({ error: "后端访问口令不正确" }, 401, origin.headers);
   }
 
-  const base = String(env.UPSTREAM_BASE_URL).replace(/\\/+$/, "");
+  const base = String(env.UPSTREAM_BASE_URL).replace(/\/+$/, "");
 
   if (route === "models" && request.method === "GET") {
     try {

@@ -101,7 +101,7 @@
   }
   async function callModel(messagesPayload, maxTokens, temperature) {
     const url = workerUrl();
-    if (!url) throw new Error('尚未填写 Cloudflare Worker 后端代理地址。');
+    if (!url) throw new Error('尚未填写后端代理地址。');
     const cfg = config();
     const response = await fetch(url + '/chat/completions', {
       method: 'POST',

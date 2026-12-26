@@ -1,4 +1,4 @@
-/* AI settings: browser stores only the Worker URL/model, never the provider API key. */
+/* AI settings: browser stores only the proxy URL/model, never the provider API key. */
 (function () {
   const STORE_KEY = 'milk_ai_card_config_v1';
   const $ = id => document.getElementById(id);
@@ -21,7 +21,7 @@
     renderModels(c.models||[],c.model||'');
     $('ai-card-mode').checked=!!c.enabled;
     renderPersonaSettings();
-    status(c.workerUrl?'已载入后端配置。先测试连接，再开启智能选卡。':'请先部署 Cloudflare Worker，并填写 workers.dev 地址。');
+    status(c.workerUrl?'已载入后端配置。先测试连接，再开启智能选卡。':'请先部署 Vercel 后端，并填写以 /api 结尾的地址。');
     showModal($('ai-connection-modal'));
   }
   const PERSONA_KEY = 'milk_ai_persona_settings_v1';
@@ -67,20 +67,20 @@
   };
   async function testConnection() {
     const url=cleanUrl($('ai-worker-url').value);
-    if(!url){status('请填写 Cloudflare Worker 地址。','error');return;}
+    if(!url){status('请填写后端代理地址。','error');return;}
     status('正在检查后端代理…');
     try{
       const token=$('ai-worker-token').value.trim()||read().accessToken||'';
       const r=await fetch(url+'/health',{headers:{'Accept':'application/json','Authorization':'Bearer '+token}});
       const d=await r.json();
       if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));
-      if(!d.configured)throw new Error('Worker 已运行，但尚未配置上游 API Key、访问口令或接口地址。');
+      if(!d.configured)throw new Error('后端已运行，但尚未配置上游 API Key、访问口令或接口地址。');
       status('后端连接成功，密钥配置正常。现在可以获取模型列表。','success');
     }catch(e){status('连接失败：'+e.message,'error');}
   }
   async function fetchModels() {
     const url=cleanUrl($('ai-worker-url').value);
-    if(!url){status('请先填写 Worker 地址。','error');return;}
+    if(!url){status('请先填写后端代理地址。','error');return;}
     const btn=$('fetch-ai-models');btn.disabled=true;btn.textContent='获取中…';
     try{
       const token=$('ai-worker-token').value.trim()||read().accessToken||'';
@@ -97,7 +97,7 @@
   }
   function save() {
     const old=read(), worker=cleanUrl($('ai-worker-url').value), token=$('ai-worker-token').value.trim()||old.accessToken||'', model=$('ai-model-name').value.trim();
-    if(!worker||!/^https:\/\//i.test(worker)){status('请填写有效的 HTTPS Worker 地址。','error');return false;}
+    if(!worker||!/^https:\/\//i.test(worker)){status('请填写有效的 HTTPS 后端代理地址（Vercel 地址需以 /api 结尾）。','error');return false;}
     if(!token){status('请填写 Worker 访问口令。','error');return false;}
     if(!model){status('请先选择模型 ID。','error');return false;}
     const cfg={workerUrl:worker,accessToken:token,model,models:old.models||[],enabled:$('ai-card-mode').checked};

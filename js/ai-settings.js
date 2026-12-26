@@ -21,7 +21,7 @@
     renderModels(c.models||[],c.model||'');
     $('ai-card-mode').checked=!!c.enabled;
     renderPersonaSettings();
-    status(c.workerUrl?'已载入后端配置。先测试连接，再开启智能选卡。':'请先部署 Vercel 后端，并填写以 /api 结尾的地址。');
+    status(c.workerUrl?'已载入后端配置。先测试连接，再开启智能选卡。':'请先部署 Cloudflare Pages 版本，并填写以 /api 结尾的地址。');
     showModal($('ai-connection-modal'));
   }
   const PERSONA_KEY = 'milk_ai_persona_settings_v1';
@@ -88,7 +88,7 @@
       const d=await r.json();
       if(!r.ok)throw new Error((d.error&&d.error.message)||d.error||('HTTP '+r.status));
       const models=Array.isArray(d.data)?d.data.map(x=>typeof x==='string'?x:x&&(x.id||x.name)).filter(Boolean):[];
-      if(!models.length)throw new Error('服务商没有返回模型列表；请检查 Worker 上游配置。');
+      if(!models.length)throw new Error('服务商没有返回模型列表；请检查 Cloudflare Pages 服务端配置。');
       renderModels(models,$('ai-model-name').value);
       const c=read();c.models=models;localStorage.setItem(STORE_KEY,JSON.stringify(c));
       status('成功读取 '+models.length+' 个模型。请选择真实模型 ID。','success');
@@ -97,8 +97,8 @@
   }
   function save() {
     const old=read(), worker=cleanUrl($('ai-worker-url').value), token=$('ai-worker-token').value.trim()||old.accessToken||'', model=$('ai-model-name').value.trim();
-    if(!worker||!/^https:\/\//i.test(worker)){status('请填写有效的 HTTPS 后端代理地址（Vercel 地址需以 /api 结尾）。','error');return false;}
-    if(!token){status('请填写 Worker 访问口令。','error');return false;}
+    if(!worker||!/^https:\/\//i.test(worker)){status('请填写有效的 HTTPS 后端代理地址（Cloudflare Pages 地址需以 /api 结尾）。','error');return false;}
+    if(!token){status('请填写 后端访问口令。','error');return false;}
     if(!model){status('请先选择模型 ID。','error');return false;}
     const cfg={workerUrl:worker,accessToken:token,model,models:old.models||[],enabled:$('ai-card-mode').checked};
     localStorage.setItem(STORE_KEY,JSON.stringify(cfg));

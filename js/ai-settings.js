@@ -85,8 +85,14 @@
     try{
       const token=$('ai-worker-token').value.trim()||read().accessToken||'';
       const r=await fetch(url+'/models',{headers:{'Accept':'application/json','Authorization':'Bearer '+token}});
-      const d=await r.json();
-      if(!r.ok)throw new Error((d.error&&d.error.message)||d.error||('HTTP '+r.status));
+      const raw=await r.text();
+      let d={};
+      try{d=raw?JSON.parse(raw):{};}catch(_){d={raw};}
+      if(!r.ok){
+        const message=(d.error&&d.error.message)||d.error||d.message||d.detail||d.raw||('HTTP '+r.status);
+        const detail=d.detail&&d.detail!==message?'；详情：'+d.detail:'';
+        throw new Error('HTTP '+r.status+'：'+String(message)+detail);
+      }
       const models=Array.isArray(d.data)?d.data.map(x=>typeof x==='string'?x:x&&(x.id||x.name)).filter(Boolean):[];
       if(!models.length)throw new Error('服务商没有返回模型列表；请检查 Cloudflare Pages 服务端配置。');
       renderModels(models,$('ai-model-name').value);

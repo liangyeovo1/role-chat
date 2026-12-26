@@ -178,6 +178,8 @@
       if (!cfg.model) throw new Error('请先在 AI 接入设置中选择模型。');
       if (mem.stats.lastMessageCount === null) mem.stats.lastMessageCount = (typeof messages !== 'undefined' ? messages.length : 0);
       const maxCount = Math.max(1, Math.min(10, parseInt(settings.maxReplyMessages, 10) || 3));
+      const selectionTemperature = Math.max(0.1, Math.min(1.2, Number(settings.aiCardTemperature ?? 0.7) || 0.7));
+      const divergence = Math.max(0, Math.min(100, Number(settings.aiCardDivergence ?? 50)));
       const defaultCountWeights = [60, 25, 10, 3, 1, 0.5, 0.3, 0.1, 0.05, 0.05];
       const configuredWeights = Array.isArray(settings.replyCountProbabilities) ? settings.replyCountProbabilities : defaultCountWeights;
       const countWeights = Array.from({ length: maxCount }, (_, i) => {
@@ -201,6 +203,7 @@
         '每轮选卡前，先在内部判断：角色此刻的情绪是什么、他对用户这句话真实的看法是什么、他想推进/回避/反驳/调侃/追问/表达什么。允许角色不同意用户、吐槽、嘴硬、转移话题、主动表达自己的需求或观点；也允许沉默。不要把这份内部判断写成新台词或输出。',
         '用户说什么不等于角色应该重复什么。严禁把用户原句、近义复述或标签式复述当作回应，例如用户说“好冷漠”就回“很冷淡”。除非某张字卡在语境中确实是角色有意引用/反问，否则排除只是复述用户内容的卡。',
         '不要默认顺着用户的判断。用户抱怨、调侃或质疑时，结合角色人格判断他会认同、反驳、嘴硬、觉得好笑、感到不耐烦还是认真回应；不要每次都选道歉和安慰。',
+        '思维发散度设置为 ' + divergence + '/100。' + (divergence <= 20 ? '优先直接回应用户最新一句，只检索最贴近当前话题的表达；除非有明确承接关系，否则不跨话题联想。' : divergence <= 45 ? '以直接回应和具体承接为主，允许少量跨分类寻找不同表达，但每张卡都必须有清楚的语境联系。' : divergence <= 70 ? '适度扩大联想，可考虑不同分类、互动功能和间接表达；先确认与当前话题的联系，不可仅凭情绪相似选卡。' : '较广泛探索不同分类、互动功能和间接表达方式，允许更有创意的联想路径；但最终每张卡仍须能具体回应或自然承接当前对话，绝不允许跳题或仅凭气氛相似选卡。') ,
         '字卡库是表达素材库，但选卡必须先满足当前对话相关性。先理解用户最新一句的字面意思、语气和交际目的，再结合上一轮角色说过什么，判断这句话是在称呼、提问、解释、追问、回应、调侃还是表达情绪。优先选择能直接回应当前这句话、并且接得上上一轮对话的字卡。跨类别联想只用于寻找不同表达方式，不能把“情绪相似”“气氛相似”当成相关；不能仅凭一个关键词就选卡。',
         '选卡采用严格递进策略：第一优先级是回应用户最新一句；第二优先级是承接上一轮角色与用户之间的具体话题；第三优先级才是寻找能自然延续当前互动的间接表达。每张候选卡都必须能说明它与“用户最新一句”或“上一轮对话”的明确联系。若只能解释为气氛相似、情绪相似或勉强能放进场景，就必须排除。宁可少发或不发，也不要用无关字卡填补空白。',
         '判断时要看整段对话，但不能因此忽略用户最后一句。尤其当用户是在追问角色刚才说过的话时，必须先回应这个追问或解释前一句，不能突然切换到别的情绪或话题。只有当上下文确实支持时，才回应潜台词；不得把普通称呼误判成命令、挑衅或要求，也不得把简单疑问误判成不耐烦或争执。',
@@ -244,7 +247,7 @@
         }
         return selected;
       };
-      let raw = await callModel([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(payload) }], 900, 0.35);
+      let raw = await callModel([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(payload) }], 900, selectionTemperature);
       let result = parseJson(raw);
       let chosen = selectCards(result);
       // One deliberate second pass prevents an overly cautious first pass from turning into silence.
@@ -254,7 +257,7 @@
         raw = await callModel([
           { role: 'system', content: retrySystem },
           { role: 'user', content: JSON.stringify({ ...payload, retry_reason: '首轮未选出有效字卡。请扩大语义和互动功能联想范围，不要仅按关键词匹配。' }) }
-        ], 900, 0.2);
+        ], 900, selectionTemperature);
         result = parseJson(raw);
         chosen = selectCards(result);
       }

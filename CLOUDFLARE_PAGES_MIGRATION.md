@@ -16,7 +16,7 @@
 2. 选择创建应用，选择 **Pages**，再选择连接 Git 仓库。
 3. 授权并选择仓库 `liangyeovo1/role-chat`。
 4. Production branch 选择 `cloudflare-pages-migration`。
-5. Framework preset 选择 **None**。Build command 留空；Build output directory 填 `.`（仓库根目录）。
+5. Framework preset 选择 **None**。Build command 填 `exit 0`；Build output directory 填 `.`（仓库根目录）。Cloudflare 对不需要构建步骤的静态项目建议使用 `exit 0`。
 6. 创建并等待首次部署完成。不要修改或删除现有 Worker。
 
 ## 配置服务端变量

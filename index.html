@@ -753,7 +753,7 @@
             <div class="ai-model-row"><input class="modal-input" id="ai-model-name" list="ai-model-options" aria-label="模型 ID" placeholder="先获取模型列表，或手动输入模型 ID"><datalist id="ai-model-options"></datalist><button type="button" class="modal-btn modal-btn-secondary" id="fetch-ai-models">获取模型列表</button></div>
             <small class="ai-model-hint">先测试 Worker，再获取模型列表。请选服务商实际返回的模型 ID；显示名称不一定等于接口调用 ID。</small>
             <div class="ai-mode-row"><div><strong>AI 智能选卡模式</strong><small>开启后真正调用模型理解语境，并且只能选择现有字卡</small></div><label class="ai-switch"><input id="ai-card-mode" type="checkbox"><span></span></label></div>
-            <div class="ai-security-note"><i class="fas fa-shield-alt"></i><span>安全机制：浏览器只保存后端地址和模型 ID。上游 API Key 必须保存在 Cloudflare Pages 的服务端 Secrets 中；未配置后端时不会启用随机兜底。</span></div>
+            <div class="ai-security-note"><i class="fas fa-shield-alt"></i><span>安全机制：上游 API Key 只保存在 Cloudflare Pages 服务端 Secrets 中。浏览器会保存后端地址、模型 ID 和用于调用接口的访问口令；访问口令并非上游 API Key。未配置后端时不会启用随机兜底。</span></div>
             <div id="ai-connection-status" class="ai-connection-status" role="status">尚未配置 API。</div></section>
             <section id="ai-persona-pane" class="ai-settings-pane" style="display:none;">
                 <div class="ai-config-description">这些内容只影响当前选择的角色，并会随 AI 请求发送。切换角色后可分别保存不同的人物设定。</div>

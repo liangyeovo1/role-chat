@@ -22,7 +22,7 @@
     const logs = getDebugLogs().slice(-10).reverse();
     box.textContent = logs.length ? logs.map(log => {
       const when = new Date(log.at).toLocaleString();
-      return [when, '用户输入：' + (log.userInput || '（无）'), '本轮意图：' + (log.intent || '未返回'), '检索字卡：' + (log.availableCount ?? '未知') + ' 张', '模型候选：' + (log.modelCardIds || []).join(', '), '最终选中：' + (log.selectedCards || []).join('；'), '引用：' + (log.quoteText || '未引用'), '说明：' + (log.note || '无')].join('\n');
+      return [when, '用户输入：' + (log.userInput || '（无）'), '本轮意图：' + (log.intent || '未返回'), '检索字卡：' + (log.availableCount ?? '未知') + ' 张', '重点考察：' + (log.consideredCardIds || []).join(', '), '模型返回：' + (log.modelCardIds || []).join(', '), '最终选中：' + (log.selectedCards || []).join('；'), '引用：' + (log.quoteText || '未引用'), '说明：' + (log.note || '无')].join('\n');
     }).join('\n\n────────────\n\n') : '还没有调试记录。完成几轮 AI 回复后，这里会显示选卡过程。';
   }
   function currentUserBatch() {
@@ -242,8 +242,8 @@
         '本轮按用户设置的条数概率抽取，目标回复条数为 ' + targetCount + ' 条（最大上限 ' + maxCount + ' 条）。尽量贴近目标，但上下文不适合时可以少发；绝不能超过目标数。多条必须是自然连续的不同表达，不能堆叠同义句。',
         '绝对禁止创作、改写、润色、拼接、续写或引用字卡库之外的任何回复文本。最终只能返回字卡 ID；每个 ID 必须来自本次 available_cards。',
         '引用用户消息不是每轮必做动作。只有 quote_allowed 为 true 且某条 quote_candidates 确实值得单独回应、澄清或反驳时，才返回其 id；否则 quote_message_id 必须为 null。若本轮只有一条用户消息，或最近几轮已经引用过，后台会禁止引用。不要为了引用而引用。',
-        '请额外返回简短的 intent_summary（概括用户最新一轮的交际目的，不超过40字）和 selection_note（简短说明选卡与上下文的对应关系，不超过60字），不得输出思维链。',
-        '只返回 JSON，格式：{"card_ids":["card_x"],"repeat_ids":[],"quote_message_id":null,"intent_summary":"","selection_note":"","state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。repeat_ids 只能包含本次 card_ids 中确实需要重复使用的 ID。quote_message_id 只能是 quote_candidates 中的 id，否则必须为 null。
+        '请额外返回简短的 intent_summary（概括用户最新一轮的交际目的，不超过40字）、selection_note（简短说明选卡与上下文的对应关系，不超过60字）和 considered_card_ids（本轮实际重点考虑过的候选字卡 ID，最多12个，只能来自 available_cards），不得输出思维链。',
+        '只返回 JSON，格式：{"card_ids":["card_x"],"repeat_ids":[],"considered_card_ids":[],"quote_message_id":null,"intent_summary":"","selection_note":"","state":{"userMood":"","roleMood":"","relationship":"","recentEvents":""}}。repeat_ids 只能包含本次 card_ids 中确实需要重复使用的 ID。considered_card_ids 只能包含 available_cards 中的 ID。quote_message_id 只能是 quote_candidates 中的 id，否则必须为 null。',
         '不要把玩笑、质疑或技术讨论误判成需要安慰；当前明确意图和角色自身立场优先于泛化的人设套路。',
         '固定规则、角色设定、长期记忆、近期上下文有冲突时，用户明确提出的当前要求优先；除此之外保持角色人格稳定。'
       ].join('\\n');
@@ -305,6 +305,7 @@
         intent: String(result.intent_summary || '').slice(0, 80),
         availableCount: cards.length,
         modelCardIds: Array.isArray(result.card_ids) ? result.card_ids.slice(0, 10) : [],
+        consideredCardIds: Array.isArray(result.considered_card_ids) ? result.considered_card_ids.filter(id => cardMap.has(id)).slice(0, 12) : [],
         selectedCards: chosen.map(id => cardMap.get(id)).filter(Boolean).slice(0, 10),
         quoteText: quoteMessage ? String(quoteMessage.text || '').slice(0, 300) : '',
         note: String(result.selection_note || '').slice(0, 120) || (!chosen.length ? '未找到通过校验的相关字卡' : '')
@@ -431,7 +432,7 @@
       <div class="setting-pill-row" id="ai-memory-auto-row" style="margin-top:8px;"><span class="setting-pill-label">自动整理长期记忆</span><label class="ai-switch"><input id="ai-memory-auto" type="checkbox"><span></span></label></div>
       <div id="ai-memory-stats" style="font-size:11px;line-height:1.6;color:var(--text-secondary);padding:9px;background:var(--secondary-bg);border-radius:9px;margin-top:10px;"></div>
       <div class="settings-section-title" style="margin-top:14px;">选卡过程调试记录 <button id="ai-card-debug-clear" class="modal-btn modal-btn-secondary" style="float:right;padding:4px 9px;">清空</button></div>
-      <pre id="ai-card-debug-list" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;font:11px/1.6 inherit;color:var(--text-secondary);padding:10px;background:var(--secondary-bg);border-radius:9px;"></pre>
+      <pre id="ai-card-debug-list" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;font-family:inherit;font-size:11px;line-height:1.6;color:var(--text-secondary);padding:10px;background:var(--secondary-bg);border-radius:9px;"></pre>
       <div class="modal-buttons" style="flex-wrap:wrap;">
         <button class="modal-btn modal-btn-secondary" id="ai-memory-close">关闭</button>
         <button class="modal-btn modal-btn-secondary" id="ai-memory-compact">立即整理</button>
